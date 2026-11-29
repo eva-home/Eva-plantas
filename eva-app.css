@@ -1,0 +1,57 @@
+/* EVA · etapa 1: barra inferior y vista previa de "Mis plantas".
+   Usa las variables de color y tipografía que ya existen en index.html. */
+
+body.eva-tabs { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+
+.eva-tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; gap: 6px;
+  background: var(--bg); border-top: 1px solid var(--line);
+  padding: 6px max(10px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+}
+.eva-tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px 5px;
+  font: inherit; font-family: var(--f-head); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.02em;
+  color: var(--muted); background: none; border: 0; border-radius: 12px; cursor: pointer;
+}
+.eva-tab svg { width: 25px; height: 25px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.eva-tab[aria-selected="true"] { color: var(--accent); background: var(--plate); }
+.eva-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .eva-tab[aria-selected="true"] { background: var(--field); } }
+:root[data-theme="dark"] .eva-tab[aria-selected="true"] { background: var(--field); }
+
+/* Vista "Mis plantas" */
+.mis .wrap { padding-block: 18px 12px; }
+.mis-t { font-family: var(--f-head); font-weight: 700; font-size: 1.5rem; line-height: 1.15; margin: 0 0 4px; }
+.mis-s { margin: 0 0 14px; color: var(--muted); font-size: 0.92rem; }
+.soon { padding: 14px 16px; border-left: 5px solid var(--gold); margin-bottom: 18px; }
+.soon b { font-family: var(--f-head); font-size: 1.02rem; }
+.soon p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+.mis-h { font-family: var(--f-head); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 6px 0 10px; }
+
+.pcard { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; padding: 12px; margin-bottom: 12px; background: var(--field); border: 1.5px solid var(--line); border-radius: 16px; box-shadow: 0 8px 18px -14px rgba(0, 0, 0, 0.4); }
+.pcard.seco { --c-bg: var(--seco-bg); --c-fg: var(--seco-fg); --c-bar: var(--seco-bar); }
+.pcard.mod { --c-bg: var(--mod-bg); --c-fg: var(--mod-fg); --c-bar: var(--mod-bar); }
+.pcard.hum { --c-bg: var(--hum-bg); --c-fg: var(--hum-fg); --c-bar: var(--hum-bar); }
+.pphoto { width: 92px; height: 92px; border-radius: 12px; overflow: hidden; background: var(--plate); display: grid; place-items: center; color: var(--accent); }
+.pphoto img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.35s; }
+.pphoto img.on { opacity: 1; }
+.pphoto svg { width: 34px; height: 34px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.7; }
+.pphoto.has svg { display: none; }
+.pbody { min-width: 0; align-self: center; }
+.pbody h3 { font-family: var(--f-head); font-weight: 600; font-size: 1.05rem; line-height: 1.2; margin: 0; }
+.psci { margin: 1px 0 6px; color: var(--muted); font-size: 0.8rem; font-style: italic; }
+.prow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pstate { font-size: 0.76rem; color: var(--muted); }
+.pcard .meter { margin: 8px 0 0; }
+
+/* Cómo se verá lo medido y lo estimado */
+.legend { padding: 14px; margin: 4px 0 14px; }
+.legend ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; font-size: 0.88rem; }
+.legend li { display: flex; align-items: center; gap: 10px; }
+.lg-bar { flex: none; width: 54px; height: 8px; border-radius: 4px; background: var(--accent); }
+.lg-bar.est { background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 10px); border: 1.5px dashed var(--accent); height: 10px; background-clip: padding-box; opacity: 0.8; }
+.lg-dots { flex: none; width: 54px; display: flex; gap: 4px; }
+.lg-dots i { flex: 1; height: 8px; border-radius: 4px; background: var(--track); }
+.lg-dots i.on { background: var(--accent); }
+.mis-foot { color: var(--muted); font-size: 0.74rem; margin: 6px 0 0; }
+@media (prefers-reduced-motion: reduce) { .pphoto img { transition: none; } }
