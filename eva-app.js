@@ -66,13 +66,14 @@
     '<div class="wrap">' +
     '<h1 class="mis-t">Mis plantas</h1>' +
     '<p class="mis-s">Tu colección personal, con sus riegos y mediciones.</p>' +
+    '<div id="evaAuth"></div>' +
     '<div class="card soon"><b>Muy pronto</b><p>Crea tu cuenta, agrega tus plantas y recibe avisos para saber cuándo revisarlas. Así es como se verán.</p></div>' +
-    '<h2 class="mis-h">Ejemplo</h2>' + cards +
+    '<div id="evaDemo"><h2 class="mis-h">Ejemplo</h2>' + cards +
     '<div class="card legend"><b>Medido y estimado, siempre separados</b><ul>' +
     '<li><span class="lg-bar" aria-hidden="true"></span><span>Línea sólida: humedad <b>medida</b> con tu sensor.</span></li>' +
     '<li><span class="lg-bar est" aria-hidden="true"></span><span>Línea punteada: humedad <b>estimada</b> por EVA.</span></li>' +
     '<li><span class="lg-dots" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span><span>Confianza de la estimación: sube con cada medición que registres.</span></li>' +
-    '</ul></div>' +
+    '</ul></div></div>' +
     '<p class="mis-foot">Fotos: Wikipedia y Wikimedia Commons, con sus respectivos autores y licencias.</p>' +
     '</div>';
   guiaEls[guiaEls.length - 1].insertAdjacentElement("afterend", mis);
@@ -87,8 +88,9 @@
   document.body.appendChild(bar);
   document.body.classList.add("eva-tabs");
 
-  var guiaY = 0, actual = "guia";
+  var guiaY = 0, actual = "guia", authMounted = false;
   function ir(v, fromHash) {
+    if (v === "mis" && !authMounted && window.EvaAuth && EvaAuth.enabled) { authMounted = true; EvaAuth.mount(document.getElementById("evaAuth")); }
     if (v === actual) return;
     if (actual === "guia") guiaY = window.pageYOffset || 0;
     actual = v;
@@ -99,6 +101,7 @@
     if (!fromHash) { try { history.replaceState(null, "", v === "mis" ? "#mis-plantas" : location.pathname + location.search); } catch (e) {} }
   }
   bar.addEventListener("click", function (e) { var b = e.target.closest(".eva-tab"); if (b) ir(b.getAttribute("data-v")); });
-  window.addEventListener("hashchange", function () { ir(location.hash === "#mis-plantas" ? "mis" : "guia", true); });
-  if (location.hash === "#mis-plantas") ir("mis", true);
+  window.addEventListener("hashchange", function () { if (location.hash === "#mis-plantas") ir("mis", true); });
+  // Los enlaces del correo (confirmar cuenta, recuperar contraseña) abren directo "Mis plantas"
+  if (location.hash === "#mis-plantas" || (window.EvaAuth && EvaAuth.hasLink)) ir("mis", true);
 })();

@@ -55,3 +55,24 @@ body.eva-tabs { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .lg-dots i.on { background: var(--accent); }
 .mis-foot { color: var(--muted); font-size: 0.74rem; margin: 6px 0 0; }
 @media (prefers-reduced-motion: reduce) { .pphoto img { transition: none; } }
+
+/* Cuentas (etapa 2) */
+.eva-auth-on .soon { display: none; }
+.eva-logged #evaDemo { display: none; }
+.auth { padding: 18px 16px 14px; margin-bottom: 18px; border-left: 5px solid var(--gold); }
+.auth-t { font-family: var(--f-head); font-weight: 700; font-size: 1.2rem; line-height: 1.2; margin: 0 0 4px; }
+.auth-s { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; }
+.auth .tabs { margin-bottom: 14px; }
+.auth-l { display: block; margin: 0 0 12px; font-size: 0.82rem; font-weight: 600; color: var(--muted); }
+.auth-i { display: block; width: 100%; margin-top: 5px; font: inherit; font-size: 16px; font-weight: 400; color: var(--fg); background: var(--bg); border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+.auth-i:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.auth-h { margin: -4px 0 10px; color: var(--muted); font-size: 0.78rem; }
+.auth-msg { margin: 0 0 10px; font-size: 0.88rem; line-height: 1.4; color: var(--muted); }
+.auth-msg:empty { display: none; }
+.auth-msg.err { color: #b3402e; }
+.auth-msg.ok { color: var(--mod-fg); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .auth-msg.err { color: #f0907d; } }
+:root[data-theme="dark"] .auth-msg.err { color: #f0907d; }
+.auth-mail { margin: 2px 0 0; font-family: var(--f-head); font-weight: 600; font-size: 1.05rem; word-break: break-all; }
+.auth-empty { border-left-width: 1.5px; }
+.auth-empty p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
