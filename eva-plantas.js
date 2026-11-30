@@ -9,7 +9,7 @@
   var GAUGE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11"/><path d="M9 14a3 3 0 1 0 6 0"/><path d="M12 6h2.5M12 9h2.5"/></svg>';
   var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
-  var root = null, sb = null, uid = null, loaded = false, loadErr = false, loading = false;
+  var root = null, sb = null, uid = null, loaded = false, loadErr = false, loading = false, loadMsg = "";
   var plants = [], reads = {}, waters = {};
   var view = "list", curId = null, listY = 0, byName = null;
 
@@ -53,6 +53,38 @@
     return { t: "ok", l: "En rango" };
   }
 
+  // ---------- estimación (etapa 4) ----------
+  function estOf(p) {
+    if (!window.evaEstimate) return null;
+    var sp = spOf(p), d = DATA[p.species] || {};
+    try { return window.evaEstimate({ range: [sp[2], sp[3]], dry: d.dry || [1.5, 2.5, 4], reads: reads[p.id] || [], waters: waters[p.id] || [] }); } catch (e) { return null; }
+  }
+  function dayDiff(d) { return Math.round((day0(d) - day0(new Date())) / 864e5); }
+  function dayName(d) { return d.toLocaleDateString("es-CL", { weekday: "long" }) + " " + d.getDate() + " " + d.toLocaleDateString("es-CL", { month: "short" }).replace(".", ""); }
+  function nextText(es) {
+    if (!es || !es.checkAt) return "";
+    var n = dayDiff(es.checkAt);
+    return n <= 0 ? "hoy" : (n === 1 ? "mañana" : "~" + dayName(es.checkAt));
+  }
+  function estHTML(es) {
+    if (!es || es.state === "none") return '<div class="est est-empty"><span class="est-tag">ESTIMACIÓN</span><p>Registra una medición o un riego y EVA empezará a estimar cuándo conviene revisar esta planta.</p></div>';
+    var lv = ["", "Baja", "Media", "Alta"][es.level];
+    var dots = '<span class="lg-dots" aria-hidden="true">' + [1, 2, 3].map(function (i) { return "<i" + (i <= es.level ? ' class="on"' : "") + "></i>"; }).join("") + "</span>";
+    var n = dayDiff(es.checkAt), when = n <= 0 ? "hoy" : (n === 1 ? "mañana" : "alrededor del " + dayName(es.checkAt));
+    var head = es.state === "dry" ? "Probablemente ya está cerca o bajo el límite: revísala y mide hoy."
+      : es.state === "check" ? "Conviene revisarla " + (n <= 0 ? "hoy" : when) + " y medir la humedad."
+      : "Revísala " + when + " y mide la humedad.";
+    var why;
+    if (es.assumed) why = "Regaste y aún no mides: supuse que quedó en el tope del rango (" + es.base.v + "%). Mide para afinar.";
+    else if (!es.cycles) why = "Aún no tengo ciclos de secado de tu planta, así que uso valores típicos de la especie, algo cautelosos. Mide otra vez en unos días y se afina.";
+    else why = "Basado en " + es.cycles + (es.cycles === 1 ? " ciclo" : " ciclos") + " de secado de tu planta y los valores típicos de la especie.";
+    if (!es.assumed && es.age > 5) why += " Hace " + Math.round(es.age) + " días que no mides: mide de nuevo para confirmar.";
+    return '<div class="est ' + es.state + '"><div class="est-h"><span class="est-tag">ESTIMADA</span><span class="est-nm">No es una medición</span></div>' +
+      '<div class="est-v">≈ ' + Math.round(es.est) + '<small>%</small><span class="est-s"> ahora</span></div>' +
+      '<div class="est-c">Confianza ' + dots + ' <b>' + lv + '</b><span class="est-r"> · seca ≈ ' + pct(es.rate) + ' pts/día</span></div>' +
+      '<p class="est-n"><b>' + E(head) + '</b></p><p class="est-w">' + E(why) + '</p></div>';
+  }
+
   // ---------- Supabase ----------
   function getClient() {
     if (sb) return Promise.resolve(sb);
@@ -81,7 +113,7 @@
       for (var i = 0; i < rs.length; i++) if (rs[i].error) throw rs[i].error;
       plants = rs[0].data || []; reads = group(rs[1].data, "plant_id"); waters = group(rs[2].data, "plant_id");
       loaded = true; loading = false; render();
-    }).catch(function () { loadErr = true; loading = false; render(); });
+    }).catch(function (e) { loadErr = true; loading = false; loadMsg = (e && e.message) || ""; render(); });
   }
   function clearAll() { uid = null; plants = []; reads = {}; waters = {}; loaded = false; loadErr = false; view = "list"; curId = null; closeSheet(); render(); }
 
@@ -108,7 +140,7 @@
     if (!root) root = $("evaGarden"); if (!root) return;
     document.body.classList.toggle("eva-ficha", !!uid && loaded && view === "ficha");
     if (!uid) { root.innerHTML = ""; return; }
-    if (loadErr) { root.innerHTML = '<div class="card g-empty"><p class="auth-msg err">No pude cargar tus plantas. Revisa tu conexión.</p><button class="id-alt" type="button" data-a="retry">Reintentar</button></div>'; return; }
+    if (loadErr) { root.innerHTML = '<div class="card g-empty"><p class="auth-msg err">No pude cargar tus plantas.</p>' + (loadMsg ? '<p class="auth-h">Detalle: ' + E(loadMsg) + '</p>' : '') + '<button class="id-alt" type="button" data-a="retry">Reintentar</button></div>'; return; }
     if (!loaded) { root.innerHTML = '<div class="card g-empty"><p class="auth-msg">Cargando tus plantas…</p></div>'; return; }
     if (view === "ficha" && findPlant(curId)) renderFicha(); else { view = "list"; renderList(); }
   }
@@ -125,17 +157,20 @@
   }
 
   function cardHTML(p) {
-    var sp = spOf(p), c = catOfP(sp), r = lastR(p.id), w = lastW(p.id), st = statusOf(sp, r, w), d = DATA[p.species] || {};
+    var sp = spOf(p), c = catOfP(sp), r = lastR(p.id), w = lastW(p.id), st = statusOf(sp, r, w), d = DATA[p.species] || {}, es = estOf(p);
+    if (es && (st.t === "ok" || st.t === "wet") && (es.state === "check" || es.state === "dry")) st = { t: "low", l: "Revisar pronto (est.)" };
     return '<article class="pcard g-card ' + c + '" role="button" tabindex="0" data-id="' + E(p.id) + '"><div class="pphoto" data-sp="' + E(p.species) + '">' + LEAF + '</div><div class="pbody">' +
       '<h3>' + E(p.nickname || p.species) + '</h3><p class="psci">' + E(p.nickname ? p.species : (d.sci || "")) + '</p>' +
       '<div class="prow"><span class="rng">' + sp[2] + "–" + sp[3] + '%</span><span class="gchip ' + st.t + '">' + E(st.l) + '</span></div>' +
       '<p class="pmeta">' + (r ? 'Última medición: <b>' + pct(r.moisture) + '%</b> · ' + E(ago(r.measured_at)) : 'Sin mediciones todavía') + '<br>' +
-      (w ? 'Último riego: <b>' + E(ago(w.watered_at)) + '</b>' : 'Sin riegos registrados') + '</p></div></article>';
+      (w ? 'Último riego: <b>' + E(ago(w.watered_at)) + '</b>' : 'Sin riegos registrados') +
+      (es && es.checkAt ? '<br>Próxima revisión: <b>' + E(nextText(es)) + '</b> <span class="est-pill">estimada</span>' : '') + '</p></div></article>';
   }
 
   function renderFicha() {
     var p = findPlant(curId), sp = spOf(p), c = catOfP(sp), d = DATA[p.species] || {};
-    var r = lastR(p.id), w = lastW(p.id), st = statusOf(sp, r, w);
+    var r = lastR(p.id), w = lastW(p.id), st = statusOf(sp, r, w), es = estOf(p);
+    if (es && (st.t === "ok" || st.t === "wet") && (es.state === "check" || es.state === "dry")) st = { t: "low", l: "Revisar pronto (est.)" };
     var facts = ""; for (var i = 0; i < LABELS.length; i++) if (sp[6 + i]) facts += "<dt>" + LABELS[i] + "</dt><dd>" + E(sp[6 + i]) + "</dd>";
     var mk = r ? '<b class="mk" style="left:' + Math.max(0, Math.min(100, +r.moisture)) + '%" title="Última medición"></b>' : "";
     var rs = reads[p.id] || [], ws = waters[p.id] || [];
@@ -146,20 +181,21 @@
       '<div class="meter" role="img" aria-label="Rango ideal ' + sp[2] + " a " + sp[3] + ' por ciento"><i style="left:' + sp[2] + "%;width:" + (sp[3] - sp[2]) + '%"></i>' + mk + '</div>' +
       '<p class="pmeta">' + (r ? 'Última medición: <b>' + pct(r.moisture) + '%</b> · ' + E(ago(r.measured_at)) : 'Sin mediciones todavía') + '<br>' +
       (w ? 'Último riego: <b>' + E(ago(w.watered_at)) + '</b>' : 'Sin riegos registrados') + '</p>' +
+      estHTML(es) +
       '<p class="tip fi-tip">' + E(sp[4]) + '</p>' +
       '<button class="inst-btn" type="button" data-a="water">' + DROP + '<span>REGISTRAR RIEGO</span></button>' +
       '<button class="btn2" type="button" data-a="measure">Registrar humedad</button>' +
-      '<div class="card g-sec"><h3>Historial</h3>' + histHTML(sp, rs, ws) + '</div>' +
+      '<div class="card g-sec"><h3>Historial</h3>' + histHTML(sp, rs, ws, es) + '</div>' +
       '<details class="more fi-more"><summary>Información y cuidados</summary><div class="panel"><p class="desc">' + E(sp[5]) + '</p><dl class="facts">' + facts + '</dl></div></details>' +
       '<div class="g-foot"><button class="id-alt" type="button" data-a="rename">Cambiar nombre</button><button class="id-alt g-del" type="button" data-a="delete">Eliminar planta</button></div></div>';
     root.innerHTML = h; fotos(root);
   }
 
-  function histHTML(sp, rs, ws) {
+  function histHTML(sp, rs, ws, es) {
     if (!rs.length && !ws.length) return '<p class="auth-s">Todavía no hay registros. Anota tu primer riego o medición.</p>';
     var h = "";
-    if (rs.length) h += chart(sp, rs.slice(0, 40).reverse(), ws) +
-      '<div class="clegend"><span><i class="lg-pt"></i>Humedad medida</span><span><i class="lg-w"></i>Riego</span><span><i class="lg-band"></i>Rango ideal</span></div>';
+    if (rs.length) h += chart(sp, rs.slice(0, 40).reverse(), ws, es) +
+      '<div class="clegend"><span><i class="lg-pt"></i>Medida</span>' + (es && es.proj ? '<span><i class="lg-est"></i>Estimada</span>' : '') + '<span><i class="lg-w"></i>Riego</span><span><i class="lg-band"></i>Rango ideal</span></div>';
     var all = rs.map(function (x) { return { k: "r", t: x.measured_at, x: x }; }).concat(ws.map(function (x) { return { k: "w", t: x.watered_at, x: x }; }));
     all.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
     h += '<ul class="hist">' + all.slice(0, 40).map(function (e) {
@@ -171,10 +207,12 @@
     return h;
   }
 
-  // Gráfico simple: solo mediciones reales (línea sólida). Las estimaciones llegan en la etapa 4.
-  function chart(sp, list, ws) {
+  // Gráfico: mediciones reales (línea sólida y puntos llenos) + estimación (línea punteada y punto hueco).
+  function chart(sp, list, ws, es) {
     var W = 320, H = 156, L = 30, R = 10, T = 10, B = 24, iw = W - L - R, ih = H - T - B;
     var t0 = +new Date(list[0].measured_at), t1 = +new Date(list[list.length - 1].measured_at);
+    var pj = es && es.proj ? es.proj : null;
+    if (pj) { t0 = Math.min(t0, +pj[0].t); t1 = Math.max(t1, +pj[1].t); }
     if (t1 - t0 < 864e5) { var mid = (t0 + t1) / 2; t0 = mid - 432e5; t1 = mid + 432e5; }
     function x(t) { return L + iw * (t - t0) / (t1 - t0); }
     function y(v) { return T + ih * (1 - v / 100); }
@@ -184,6 +222,12 @@
     ws.forEach(function (w) { var t = +new Date(w.watered_at); if (t < t0 || t > t1) return; s += '<line x1="' + x(t).toFixed(1) + '" x2="' + x(t).toFixed(1) + '" y1="' + T + '" y2="' + (T + ih) + '" stroke="var(--hum-bar)" stroke-width="1.5" stroke-dasharray="3 3"/>'; });
     var pts = list.map(function (r) { return x(+new Date(r.measured_at)).toFixed(1) + "," + y(+r.moisture).toFixed(1); });
     if (pts.length > 1) s += '<polyline points="' + pts.join(" ") + '" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    if (pj) {
+      var X0 = x(+pj[0].t).toFixed(1), Y0 = y(pj[0].v).toFixed(1), X1 = x(+pj[1].t).toFixed(1), Y1 = y(pj[1].v).toFixed(1);
+      s += '<line x1="' + X0 + '" y1="' + Y0 + '" x2="' + X1 + '" y2="' + Y1 + '" stroke="var(--accent)" stroke-width="2.2" stroke-dasharray="5 5" stroke-linecap="round" opacity="0.75"/>';
+      if (es.assumed) s += '<circle cx="' + X0 + '" cy="' + Y0 + '" r="4" fill="var(--field)" stroke="var(--accent)" stroke-width="2" stroke-dasharray="2 2"/>';
+      s += '<circle cx="' + X1 + '" cy="' + Y1 + '" r="4.4" fill="var(--field)" stroke="var(--accent)" stroke-width="2"/>';
+    }
     list.forEach(function (r, i) { var last = i === list.length - 1; s += '<circle cx="' + x(+new Date(r.measured_at)).toFixed(1) + '" cy="' + y(+r.moisture).toFixed(1) + '" r="' + (last ? 4.6 : 3.4) + '" fill="var(--accent)" stroke="var(--field)" stroke-width="1.5"/>'; });
     s += '<text x="' + L + '" y="' + (H - 6) + '" font-size="9.5" fill="var(--muted)">' + E(fecha(new Date(t0))) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end" font-size="9.5" fill="var(--muted)">' + E(fecha(new Date(t1))) + '</text></svg>';
     return '<div class="chart-box">' + s + "</div>";
