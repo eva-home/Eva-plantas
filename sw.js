@@ -1,7 +1,7 @@
 // Service worker de EVA Plantas: permite abrir la guía sin internet.
 // Cuando agregues plantas o cambies algo, sube el número de VERSION para renovar el caché.
-var VERSION = "eva-plantas-v2";
-var SHELL = ["./", "index.html", "logo.png", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "sensor-full.png", "sensor-head.png"];
+var VERSION = "eva-plantas-v7";
+var SHELL = ["./", "index.html", "logo.png", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "sensor-full.png", "sensor-head.png", "eva-app.css", "eva-app.js", "eva-especies.js", "eva-config.js", "eva-auth.js", "eva-plantas.js"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) {
@@ -28,13 +28,27 @@ self.addEventListener("fetch", function (e) {
   if (req.mode === "navigate" || (url.origin === location.origin && /\/(index\.html)?$/.test(url.pathname))) {
     e.respondWith(
       Promise.race([
-        fetch(req).then(function (res) {
+        fetch(req, { cache: "no-cache" }).then(function (res) {
           var copy = res.clone();
           caches.open(VERSION).then(function (c) { c.put("index.html", copy); });
           return res;
         }),
         new Promise(function (_, rej) { setTimeout(rej, 4000); })
       ]).catch(function () { return caches.match("index.html"); })
+    );
+    return;
+  }
+
+  // Código de EVA (eva-*.js y eva-*.css): primero la red, así los cambios se ven al tiro; sin señal, la copia guardada.
+  if (url.origin === location.origin && /\/eva-[\w-]+\.(js|css)$/.test(url.pathname)) {
+    e.respondWith(
+      Promise.race([
+        fetch(req, { cache: "no-cache" }).then(function (res) {
+          if (res && res.ok) { var copy = res.clone(); caches.open(VERSION).then(function (c) { c.put(req, copy); }); }
+          return res;
+        }),
+        new Promise(function (_, rej) { setTimeout(rej, 4000); })
+      ]).catch(function () { return fromCache(req); })
     );
     return;
   }
