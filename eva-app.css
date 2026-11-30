@@ -76,3 +76,83 @@ body.eva-tabs { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .auth-mail { margin: 2px 0 0; font-family: var(--f-head); font-weight: 600; font-size: 1.05rem; word-break: break-all; }
 .auth-empty { border-left-width: 1.5px; }
 .auth-empty p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+
+/* Mis plantas (etapa 3) */
+.c-seco { --c-bg: var(--seco-bg); --c-fg: var(--seco-fg); --c-bar: var(--seco-bar); }
+.c-mod { --c-bg: var(--mod-bg); --c-fg: var(--mod-fg); --c-bar: var(--mod-bar); }
+.c-hum { --c-bg: var(--hum-bg); --c-fg: var(--hum-fg); --c-bar: var(--hum-bar); }
+.auth-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.auth-row > div { min-width: 0; }
+.auth-row .auth-mail { font-size: 0.95rem; }
+.auth-row .id-alt { margin: 0; flex: none; }
+.eva-ficha #evaAuth, .eva-ficha .mis-t, .eva-ficha .mis-s { display: none; }
+.g-add { margin: 0 0 16px; }
+.g-empty { padding: 22px 18px; text-align: center; }
+.g-empty p { margin: 4px 0 0; color: var(--muted); font-size: 0.9rem; }
+.g-leaf { width: 54px; height: 54px; margin: 0 auto 10px; border-radius: 50%; background: var(--plate); color: var(--accent); display: grid; place-items: center; }
+.g-leaf svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.g-card { cursor: pointer; }
+.g-card:active { transform: scale(0.99); }
+.g-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.gchip { font-size: 0.74rem; font-weight: 600; border-radius: 999px; padding: 2px 10px; background: var(--plate); color: var(--muted); }
+.gchip.ok { background: var(--mod-bg); color: var(--mod-fg); }
+.gchip.low { background: var(--seco-bg); color: var(--seco-fg); }
+.gchip.high, .gchip.wet { background: var(--hum-bg); color: var(--hum-fg); }
+.pmeta { margin: 8px 0 0; font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
+.pmeta b { color: var(--fg); font-weight: 600; }
+
+.fi { padding-bottom: 8px; }
+.g-back { font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 6px 0 10px; cursor: pointer; }
+.fi-photo { width: 100%; height: 210px; border-radius: 18px; margin-bottom: 14px; }
+.fi-t { font-family: var(--f-head); font-weight: 700; font-size: 1.5rem; line-height: 1.15; margin: 0 0 2px; }
+.fi .psci { margin-bottom: 8px; }
+.fi .meter { height: 8px; margin: 12px 0 4px; overflow: visible; }
+.fi .meter .mk { position: absolute; top: -4px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: var(--fg); }
+.fi-tip { margin: 12px 0 0; color: var(--muted); }
+.btn2 { display: block; width: 100%; margin-top: 10px; padding: 13px 18px; font-family: var(--f-head); font-weight: 600; font-size: 0.98rem; color: var(--accent); background: transparent; border: 1.5px solid var(--accent); border-radius: 999px; cursor: pointer; }
+.btn2:active { background: var(--plate); }
+.g-sec { padding: 14px; margin: 18px 0 0; }
+.g-sec h3 { font-family: var(--f-head); font-weight: 600; font-size: 1rem; margin: 0 0 8px; }
+.fi-more { margin: 14px 2px 0; }
+.g-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 22px; }
+.g-foot .id-alt { margin: 0; }
+.g-del { color: #b3402e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .g-del { color: #f0907d; } }
+:root[data-theme="dark"] .g-del { color: #f0907d; }
+
+.chart-box { margin: 2px -2px 4px; }
+.chart { display: block; width: 100%; height: auto; }
+.clegend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 2px 0 8px; font-size: 0.76rem; color: var(--muted); }
+.clegend span { display: inline-flex; align-items: center; gap: 6px; }
+.lg-pt { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.lg-w { width: 12px; height: 0; border-top: 2px dashed var(--hum-bar); }
+.lg-band { width: 14px; height: 9px; border-radius: 3px; background: var(--c-bg); }
+.hist { list-style: none; margin: 6px 0 0; padding: 0; }
+.hrow { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.hico { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--plate); color: var(--accent); }
+.hico.w { background: var(--hum-bg); color: var(--hum-fg); }
+.hico svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hmain { flex: 1; min-width: 0; font-size: 0.92rem; }
+.hok { color: var(--muted); font-size: 0.82rem; }
+.hsub { color: var(--muted); font-size: 0.78rem; }
+.hnote { font-size: 0.84rem; margin-top: 2px; }
+.hdel { flex: none; width: 34px; height: 34px; font-size: 1.3rem; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.hdel:active { background: var(--plate); }
+
+.eva-lock { overflow: hidden; }
+.eva-sheet { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+.eva-sheet-bg { position: absolute; inset: 0; background: rgba(20, 16, 10, 0.5); animation: evaFade 0.2s ease; }
+.eva-sheet-box { position: relative; width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--fg); border-radius: 22px 22px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px)); animation: evaUp 0.25s ease; }
+.sh-t { font-family: var(--f-head); font-weight: 700; font-size: 1.25rem; line-height: 1.2; margin: 0 0 6px; }
+.sh-photo { width: 100%; height: 150px; border-radius: 16px; margin-bottom: 12px; }
+.g-pick { list-style: none; margin: 10px 0 0; padding: 0; max-height: 52vh; max-height: 52dvh; overflow-y: auto; overscroll-behavior: contain; }
+.g-pick li { border-top: 1px solid var(--line); }
+.g-pick button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 2px; font: inherit; color: var(--fg); text-align: left; background: none; border: 0; cursor: pointer; }
+.g-pick .nm { display: flex; flex-direction: column; min-width: 0; }
+.g-pick .nm i { font-size: 0.78rem; color: var(--muted); }
+.eva-toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom, 0px)); z-index: 50; transform: translateX(-50%); max-width: 88vw; padding: 10px 18px; font-size: 0.88rem; font-weight: 600; color: var(--bg); background: var(--fg); border-radius: 999px; animation: evaFade 0.2s ease; }
+@keyframes evaFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes evaUp { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .eva-sheet-bg, .eva-sheet-box, .eva-toast { animation: none; } .g-card:active { transform: none; } }
+.mis-t { color: var(--fg); }
+.pphoto { background: color-mix(in srgb, var(--accent) 14%, var(--field)); }

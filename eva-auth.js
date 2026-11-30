@@ -42,7 +42,7 @@
             if (ev === "SIGNED_OUT") { recovery = false; mode = "in"; }
             if (!cleaned) { cleaned = true; if (markers) { try { history.replaceState(null, "", BASE + "#mis-plantas"); } catch (e) {} } }
             document.body.classList.toggle("eva-logged", !!session && !recovery);
-            render();
+            render(); announce();
           }, 0);
         });
       }
@@ -50,6 +50,11 @@
     });
   }
   window.EvaAuth.client = client;
+  window.EvaAuth.session = function () { return session && !recovery ? session : null; };
+  // Avisa a otras partes de EVA (Mis plantas) quién tiene la sesión abierta
+  function announce() {
+    window.dispatchEvent(new CustomEvent("eva:session", { detail: { session: session && !recovery ? session : null } }));
+  }
 
   function mount(el) {
     root = el; document.body.classList.add("eva-auth-on"); render();
@@ -111,9 +116,8 @@
 
   function viewAccount() {
     root.innerHTML =
-      '<div class="card auth"><p class="auth-h" style="margin:0">Sesión iniciada</p><p class="auth-mail"></p>' +
-      '<button class="id-alt" type="button" data-act="out" style="margin:8px 0 0">Cerrar sesión</button></div>' +
-      '<div class="card auth auth-empty"><b>Aún no tienes plantas</b><p>En la próxima actualización podrás agregarlas desde el catálogo y llevar su historial.</p></div>';
+      '<div class="card auth auth-row"><div><p class="auth-h" style="margin:0">Sesión iniciada</p><p class="auth-mail"></p></div>' +
+      '<button class="id-alt" type="button" data-act="out">Cerrar sesión</button></div>';
     root.querySelector(".auth-mail").textContent = (session.user && session.user.email) || "";
     bind();
   }
@@ -167,7 +171,7 @@
     } else if (kind === "newpass") {
       sb.auth.updateUser({ password: pass }).then(function (r) {
         done(); if (r.error) return setNote(form, "err", tr(r.error));
-        recovery = false; document.body.classList.add("eva-logged"); render();
+        recovery = false; document.body.classList.add("eva-logged"); render(); announce();
       }).catch(function (e) { done(); setNote(form, "err", tr(e)); });
     }
   }

@@ -66,7 +66,7 @@
     '<div class="wrap">' +
     '<h1 class="mis-t">Mis plantas</h1>' +
     '<p class="mis-s">Tu colección personal, con sus riegos y mediciones.</p>' +
-    '<div id="evaAuth"></div>' +
+    '<div id="evaAuth"></div><div id="evaGarden"></div>' +
     '<div class="card soon"><b>Muy pronto</b><p>Crea tu cuenta, agrega tus plantas y recibe avisos para saber cuándo revisarlas. Así es como se verán.</p></div>' +
     '<div id="evaDemo"><h2 class="mis-h">Ejemplo</h2>' + cards +
     '<div class="card legend"><b>Medido y estimado, siempre separados</b><ul>' +
