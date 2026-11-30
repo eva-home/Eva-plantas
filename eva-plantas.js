@@ -10,7 +10,9 @@
   var PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
   var root = null, sb = null, uid = null, loaded = false, loadErr = false, loading = false, loadMsg = "";
-  var plants = [], reads = {}, waters = {};
+  var plants = [], reads = {}, waters = {}, urls = {};
+  var BUCKET = "plant-photos";
+  var CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.2-2h6.6l1.2 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>';
   var view = "list", curId = null, listY = 0, byName = null;
 
   function $(id) { return document.getElementById(id); }
@@ -67,7 +69,7 @@
     return n <= 0 ? "hoy" : (n === 1 ? "mañana" : "~" + dayName(es.checkAt));
   }
   function estHTML(es) {
-    if (!es || es.state === "none") return '<div class="est est-empty"><span class="est-tag">ESTIMACIÓN</span><p>Registra una medición o un riego y EVA empezará a estimar cuándo conviene revisar esta planta.</p></div>';
+    if (!es || es.state === "none") return '<div class="est est-empty"><div class="est-h"><span class="est-ic" aria-hidden="true"></span><span class="est-tag">ESTIMACIÓN</span></div><p>Registra una medición o un riego y EVA empezará a estimar cuándo conviene revisar esta planta.</p></div>';
     var lv = ["", "Baja", "Media", "Alta"][es.level];
     var dots = '<span class="lg-dots" aria-hidden="true">' + [1, 2, 3].map(function (i) { return "<i" + (i <= es.level ? ' class="on"' : "") + "></i>"; }).join("") + "</span>";
     var n = dayDiff(es.checkAt), when = n <= 0 ? "hoy" : (n === 1 ? "mañana" : "alrededor del " + dayName(es.checkAt));
@@ -79,7 +81,7 @@
     else if (!es.cycles) why = "Aún no tengo ciclos de secado de tu planta, así que uso valores típicos de la especie, algo cautelosos. Mide otra vez en unos días y se afina.";
     else why = "Basado en " + es.cycles + (es.cycles === 1 ? " ciclo" : " ciclos") + " de secado de tu planta y los valores típicos de la especie.";
     if (!es.assumed && es.age > 5) why += " Hace " + Math.round(es.age) + " días que no mides: mide de nuevo para confirmar.";
-    return '<div class="est ' + es.state + '"><div class="est-h"><span class="est-tag">ESTIMADA</span><span class="est-nm">No es una medición</span></div>' +
+    return '<div class="est ' + es.state + '"><div class="est-h"><span class="est-ic" aria-hidden="true"></span><span class="est-tag">ESTIMADA</span><span class="est-nm">No es una medición</span></div>' +
       '<div class="est-v">≈ ' + Math.round(es.est) + '<small>%</small><span class="est-s"> ahora</span></div>' +
       '<div class="est-c">Confianza ' + dots + ' <b>' + lv + '</b><span class="est-r"> · seca ≈ ' + pct(es.rate) + ' pts/día</span></div>' +
       '<p class="est-n"><b>' + E(head) + '</b></p><p class="est-w">' + E(why) + '</p></div>';
@@ -105,17 +107,17 @@
     if (loading) return; loading = true; loaded = false; loadErr = false; render();
     getClient().then(function (c) {
       return Promise.all([
-        c.from("user_plants").select("id,species,nickname,created_at").order("created_at", { ascending: true }),
+        c.from("user_plants").select("id,species,nickname,photo_path,created_at").order("created_at", { ascending: true }),
         c.from("readings").select("id,plant_id,moisture,measured_at,source,note").order("measured_at", { ascending: false }),
         c.from("waterings").select("id,plant_id,watered_at,note").order("watered_at", { ascending: false })
       ]);
     }).then(function (rs) {
       for (var i = 0; i < rs.length; i++) if (rs[i].error) throw rs[i].error;
       plants = rs[0].data || []; reads = group(rs[1].data, "plant_id"); waters = group(rs[2].data, "plant_id");
-      loaded = true; loading = false; render();
+      return signAll().then(function () { loaded = true; loading = false; render(); });
     }).catch(function (e) { loadErr = true; loading = false; loadMsg = (e && e.message) || ""; render(); });
   }
-  function clearAll() { uid = null; plants = []; reads = {}; waters = {}; loaded = false; loadErr = false; view = "list"; curId = null; closeSheet(); render(); }
+  function clearAll() { uid = null; urls = {}; plants = []; reads = {}; waters = {}; loaded = false; loadErr = false; view = "list"; curId = null; closeSheet(); render(); }
 
   window.addEventListener("eva:session", function (e) {
     var s = e.detail && e.detail.session;
@@ -123,17 +125,72 @@
     if (s.user.id !== uid) { uid = s.user.id; plants = []; reads = {}; waters = {}; view = "list"; load(); }
   });
 
-  // ---------- fotos ----------
+  // ---------- fotos (las sube cada persona; privadas en Supabase Storage) ----------
+  function signAll() {
+    var paths = plants.map(function (p) { return p.photo_path; }).filter(Boolean);
+    if (!paths.length) return Promise.resolve();
+    return getClient().then(function (c) { return c.storage.from(BUCKET).createSignedUrls(paths, 86400); }).then(function (r) {
+      (r.data || []).forEach(function (x) { if (x.signedUrl && x.path) urls[x.path] = x.signedUrl; });
+    }).catch(function () {});
+  }
+  function signOne(path) {
+    return getClient().then(function (c) { return c.storage.from(BUCKET).createSignedUrl(path, 86400); }).then(function (r) {
+      if (r.data && r.data.signedUrl) urls[path] = r.data.signedUrl;
+    }).catch(function () {});
+  }
+  function showImg(box, u, alt) {
+    var im = new Image(); im.alt = alt || "Foto de tu planta"; im.decoding = "async";
+    im.onload = function () { if (!box.isConnected) return; var o = box.querySelector("img"); if (o) o.remove(); box.appendChild(im); box.classList.add("has"); requestAnimationFrame(function () { im.classList.add("on"); }); };
+    im.src = u;
+  }
   function pintar(box) {
-    var name = box.getAttribute("data-sp"); if (!name || !window.evaFotoDe) return;
-    window.evaFotoDe(name, function (u) {
-      if (!u || !box.isConnected) return;
-      var im = new Image(); im.alt = "Foto de " + name; im.decoding = "async";
-      im.onload = function () { if (!box.isConnected) return; box.appendChild(im); box.classList.add("has"); requestAnimationFrame(function () { im.classList.add("on"); }); };
-      im.src = u;
+    var path = box.getAttribute("data-path"), u = path && urls[path];
+    if (u) showImg(box, u, "Foto de " + (box.getAttribute("data-alt") || "tu planta"));
+  }
+  function fotos(scope) { scope.querySelectorAll(".pphoto[data-path]").forEach(pintar); }
+
+  // Reduce la foto (máx. 960 px, JPEG) para que suba rápido y ocupe poco
+  function shrink(file) {
+    return new Promise(function (ok, no) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var M = 960, k = Math.min(1, M / Math.max(im.naturalWidth, im.naturalHeight)), w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+        var cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+        var cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { b ? ok(b) : no(new Error("img")); }, "image/jpeg", 0.82);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); no(new Error("img")); };
+      im.src = url;
     });
   }
-  function fotos(scope) { scope.querySelectorAll(".pphoto[data-sp]").forEach(pintar); }
+  function pickPhoto(cb) {
+    var inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*";
+    inp.style.cssText = "position:fixed;left:-9999px;opacity:0";
+    inp.addEventListener("change", function () {
+      var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      shrink(f).then(cb).catch(function () { toast("No pude leer esa imagen. Prueba con otra foto."); });
+    });
+    document.body.appendChild(inp); inp.click();
+  }
+  function uploadPhoto(pl, blob) {
+    var path = uid + "/" + pl.id + "-" + Date.now() + ".jpg", old = pl.photo_path, c;
+    return getClient().then(function (cl) { c = cl; return c.storage.from(BUCKET).upload(path, blob, { contentType: "image/jpeg", cacheControl: "31536000" }); })
+      .then(function (r) { if (r.error) throw r.error; return c.from("user_plants").update({ photo_path: path }).eq("id", pl.id); })
+      .then(function (r) { if (r.error) throw r.error; pl.photo_path = path; if (old) c.storage.from(BUCKET).remove([old]); return signOne(path); });
+  }
+  function removePhoto(id) {
+    var p = findPlant(id), old = p.photo_path; if (!old) return;
+    getClient().then(function (c) { return c.from("user_plants").update({ photo_path: null }).eq("id", id).then(function (r) { if (r.error) throw r.error; c.storage.from(BUCKET).remove([old]); }); })
+      .then(function () { p.photo_path = null; render(); toast("Foto quitada"); }).catch(fail);
+  }
+  function changePhoto(id) {
+    var p = findPlant(id);
+    pickPhoto(function (blob) {
+      toast("Subiendo foto…");
+      uploadPhoto(p, blob).then(function () { render(); toast("Foto guardada"); }).catch(function () { toast("No se pudo subir la foto. Inténtalo de nuevo."); });
+    });
+  }
 
   // ---------- vista ----------
   function render() {
@@ -159,7 +216,7 @@
   function cardHTML(p) {
     var sp = spOf(p), c = catOfP(sp), r = lastR(p.id), w = lastW(p.id), st = statusOf(sp, r, w), d = DATA[p.species] || {}, es = estOf(p);
     if (es && (st.t === "ok" || st.t === "wet") && (es.state === "check" || es.state === "dry")) st = { t: "low", l: "Revisar pronto (est.)" };
-    return '<article class="pcard g-card ' + c + '" role="button" tabindex="0" data-id="' + E(p.id) + '"><div class="pphoto" data-sp="' + E(p.species) + '">' + LEAF + '</div><div class="pbody">' +
+    return '<article class="pcard g-card ' + c + '" role="button" tabindex="0" data-id="' + E(p.id) + '"><div class="pphoto"' + (p.photo_path ? ' data-path="' + E(p.photo_path) + '" data-alt="' + E(p.nickname || p.species) + '"' : '') + '>' + LEAF + '</div><div class="pbody">' +
       '<h3>' + E(p.nickname || p.species) + '</h3><p class="psci">' + E(p.nickname ? p.species : (d.sci || "")) + '</p>' +
       '<div class="prow"><span class="rng">' + sp[2] + "–" + sp[3] + '%</span><span class="gchip ' + st.t + '">' + E(st.l) + '</span></div>' +
       '<p class="pmeta">' + (r ? 'Última medición: <b>' + pct(r.moisture) + '%</b> · ' + E(ago(r.measured_at)) : 'Sin mediciones todavía') + '<br>' +
@@ -175,7 +232,8 @@
     var mk = r ? '<b class="mk" style="left:' + Math.max(0, Math.min(100, +r.moisture)) + '%" title="Última medición"></b>' : "";
     var rs = reads[p.id] || [], ws = waters[p.id] || [];
     var h = '<div class="fi c-' + c + '"><button class="g-back" type="button" data-a="back">← Mis plantas</button>' +
-      '<div class="pphoto fi-photo" data-sp="' + E(p.species) + '">' + LEAF + '</div>' +
+      '<div class="fi-ph"><div class="pphoto fi-photo' + (p.photo_path ? '' : ' empty') + '"' + (p.photo_path ? ' data-path="' + E(p.photo_path) + '" data-alt="' + E(p.nickname || p.species) + '"' : '') + '>' + LEAF + '</div>' +
+      '<button class="ph-btn" type="button" data-a="photo">' + CAM + '<span>' + (p.photo_path ? "Cambiar foto" : "Añadir foto") + '</span></button></div>' +
       '<h2 class="fi-t">' + E(p.nickname || p.species) + '</h2><p class="psci">' + E(p.nickname ? p.species + " · " : "") + E(d.sci || "") + '</p>' +
       '<div class="prow"><span class="rng">' + sp[2] + "–" + sp[3] + '% ideal</span><span class="gchip ' + st.t + '">' + E(st.l) + '</span></div>' +
       '<div class="meter" role="img" aria-label="Rango ideal ' + sp[2] + " a " + sp[3] + ' por ciento"><i style="left:' + sp[2] + "%;width:" + (sp[3] - sp[2]) + '%"></i>' + mk + '</div>' +
@@ -187,7 +245,8 @@
       '<button class="btn2" type="button" data-a="measure">Registrar humedad</button>' +
       '<div class="card g-sec"><h3>Historial</h3>' + histHTML(sp, rs, ws, es) + '</div>' +
       '<details class="more fi-more"><summary>Información y cuidados</summary><div class="panel"><p class="desc">' + E(sp[5]) + '</p><dl class="facts">' + facts + '</dl></div></details>' +
-      '<div class="g-foot"><button class="id-alt" type="button" data-a="rename">Cambiar nombre</button><button class="id-alt g-del" type="button" data-a="delete">Eliminar planta</button></div></div>';
+      '<div class="g-foot"><button class="id-alt" type="button" data-a="rename">Cambiar nombre</button><button class="id-alt g-del" type="button" data-a="delete">Eliminar planta</button></div>' +
+      (p.photo_path ? '<div class="g-foot g-foot2"><button class="id-alt" type="button" data-a="rmphoto">Quitar foto</button></div>' : '') + '</div>';
     root.innerHTML = h; fotos(root);
   }
 
@@ -268,18 +327,29 @@
 
   function sheetAddName(p) {
     var d = DATA[p[0]] || {}, c = catOfP(p);
-    var box = openSheet('<div class="c-' + c + '"><div class="pphoto sh-photo" data-sp="' + E(p[0]) + '">' + LEAF + '</div><h2 class="sh-t" style="margin-bottom:2px">' + E(p[0]) + '</h2><p class="psci">' + E(d.sci || "") + ' · rango ideal <b>' + p[2] + "–" + p[3] + '%</b></p></div>' +
+    var box = openSheet('<div class="c-' + c + '"><h2 class="sh-t" style="margin-bottom:2px">' + E(p[0]) + '</h2><p class="psci">' + E(d.sci || "") + ' · rango ideal <b>' + p[2] + "–" + p[3] + '%</b></p></div>' +
+      '<div class="pphoto sh-photo empty" id="gph">' + LEAF + '</div>' +
+      '<button class="btn2 ph-add" type="button" data-x="photo">' + CAM + '<span>Añadir foto de tu planta</span></button><p class="ph-hint">Opcional. Puedes agregarla o cambiarla después.</p>' +
       '<form novalidate><label class="auth-l">Ponle un nombre (opcional)<input class="auth-i" name="nick" maxlength="60" placeholder="Ej: Monstera del living" autocomplete="off"></label>' +
       '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit"><span>AGREGAR A MIS PLANTAS</span></button></form>' +
       '<button class="id-alt" type="button" data-x="again">Elegir otra planta</button>');
-    fotos(box);
+    var shot = null, gph = box.querySelector("#gph"), pbtn = box.querySelector('[data-x="photo"]');
+    pbtn.addEventListener("click", function () {
+      pickPhoto(function (blob) {
+        shot = blob; var u = URL.createObjectURL(blob); gph.classList.remove("empty"); showImg(gph, u, "Tu foto");
+        pbtn.querySelector("span").textContent = "Cambiar foto";
+      });
+    });
     box.querySelector('[data-x="again"]').addEventListener("click", sheetAdd);
     box.querySelector("form").addEventListener("submit", function (e) {
       e.preventDefault(); var btn = box.querySelector("button[type=submit]"); lock(btn, true);
       var nick = box.querySelector("[name=nick]").value.trim() || null;
       getClient().then(function (c) { return c.from("user_plants").insert({ species: p[0], nickname: nick }).select().single(); }).then(function (r) {
         if (r.error) throw r.error;
-        plants.push(r.data); closeSheet(); render(); toast("Planta agregada");
+        var np = r.data; plants.push(np);
+        if (!shot) { closeSheet(); render(); toast("Planta agregada"); return; }
+        return uploadPhoto(np, shot).then(function () { closeSheet(); render(); toast("Planta agregada"); })
+          .catch(function () { closeSheet(); render(); toast("Planta agregada, pero la foto no se pudo subir. Añádela desde su ficha."); });
       }).catch(function (er) { lock(btn, false); fail(er); });
     });
   }
@@ -344,6 +414,7 @@
     if (!window.confirm("¿Eliminar «" + (p.nickname || p.species) + "» y todo su historial? Esto no se puede deshacer.")) return;
     getClient().then(function (c) { return c.from("user_plants").delete().eq("id", id); }).then(function (r) {
       if (r.error) throw r.error;
+      if (p.photo_path) getClient().then(function (c) { c.storage.from(BUCKET).remove([p.photo_path]); });
       plants = plants.filter(function (x) { return x.id !== id; }); delete reads[id]; delete waters[id];
       view = "list"; curId = null; render(); toast("Planta eliminada");
     }).catch(fail);
@@ -371,6 +442,8 @@
       else if (k === "water") doWater(curId);
       else if (k === "measure") sheetMeasure(curId, false);
       else if (k === "rename") sheetRename(curId);
+      else if (k === "photo") changePhoto(curId);
+      else if (k === "rmphoto") { if (window.confirm("¿Quitar la foto de esta planta?")) removePhoto(curId); }
       else if (k === "delete") deletePlant(curId);
       else if (k === "delr") { if (window.confirm("¿Eliminar esta medición?")) removeRow("readings", a.getAttribute("data-id"), curId, reads); }
       else if (k === "delw") { if (window.confirm("¿Eliminar este riego?")) removeRow("waterings", a.getAttribute("data-id"), curId, waters); }

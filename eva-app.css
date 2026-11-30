@@ -157,14 +157,21 @@ body.eva-tabs { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .mis-t { color: var(--fg); }
 .pphoto { background: color-mix(in srgb, var(--accent) 14%, var(--field)); }
 
-/* Estimación (etapa 4): siempre distinta a lo medido → borde punteado, etiqueta y "≈" */
-.est { position: relative; margin-top: 14px; padding: 13px 14px 12px; border: 1.5px dashed var(--accent); border-radius: 14px; background: repeating-linear-gradient(135deg, transparent 0 9px, color-mix(in srgb, var(--accent) 7%, transparent) 9px 18px); }
-.est.check, .est.dry { border-color: var(--seco-bar); }
-.est-empty { padding: 12px 14px; }
+/* Estimación: tarjeta suave y lisa. Lo "estimado" se reconoce por el mismo símbolo que en el gráfico: línea punteada + círculo hueco */
+.est { position: relative; margin-top: 14px; padding: 14px 15px 13px; border-radius: 16px; background: color-mix(in srgb, var(--accent) 9%, var(--field)); }
+.est.check, .est.dry { background: color-mix(in srgb, var(--seco-bar) 13%, var(--field)); }
+.est.check .est-v, .est.dry .est-v { color: var(--seco-fg); }
+.est.check .est-ic, .est.dry .est-ic { color: var(--seco-bar); }
+.est.check .est-tag, .est.dry .est-tag { color: var(--seco-fg); }
+.est-ic { flex: none; position: relative; width: 26px; height: 10px; color: var(--accent); }
+.est-ic::before { content: ""; position: absolute; left: 0; right: 9px; top: 4px; border-top: 2px dashed currentColor; }
+.est-ic::after { content: ""; position: absolute; right: 0; top: 0; width: 6px; height: 6px; border: 2px solid currentColor; border-radius: 50%; background: var(--field); }
+.est-empty { padding: 13px 15px; }
 .est-empty p { margin: 6px 0 0; font-size: 0.88rem; color: var(--muted); }
-.est-h { display: flex; align-items: center; gap: 8px; }
-.est-tag { font-family: var(--f-head); font-weight: 700; font-size: 0.68rem; letter-spacing: 0.1em; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 999px; padding: 1px 8px; }
+.est-h { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.est-tag { font-family: var(--f-head); font-weight: 700; font-size: 0.7rem; letter-spacing: 0.12em; color: var(--accent); }
 .est-nm { font-size: 0.76rem; color: var(--muted); }
+.est-nm::before { content: "·"; margin-right: 8px; }
 .est-v { margin: 8px 0 2px; font-family: var(--f-head); font-weight: 700; font-size: 1.7rem; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
 .est-v small { font-size: 1rem; }
 .est-s { font-size: 0.85rem; font-weight: 500; color: var(--muted); }
@@ -176,3 +183,13 @@ body.eva-tabs { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .est-pill { font-size: 0.68rem; font-weight: 600; color: var(--accent); border: 1px dashed var(--accent); border-radius: 999px; padding: 0 7px; }
 .lg-est { width: 16px; height: 0; border-top: 2px dashed var(--accent); opacity: 0.8; }
 .fi .fi-tip { margin: 14px 0 0; }
+
+/* Foto de la planta (la sube cada persona) */
+.pphoto.empty { background: color-mix(in srgb, var(--accent) 10%, var(--field)); }
+.fi-ph { position: relative; }
+.ph-btn { position: absolute; right: 10px; bottom: 24px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--fg); background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.ph-btn svg, .ph-add svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ph-add { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; }
+.ph-hint { margin: 6px 0 12px; font-size: 0.78rem; color: var(--muted); text-align: center; }
+.g-foot2 { margin-top: 6px; justify-content: flex-start; }
+.sh-photo.empty svg { width: 40px; height: 40px; }
