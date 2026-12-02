@@ -5,5 +5,6 @@ window.EVA_CONFIG = {
   supabaseUrl: "https://nmlmmfvdxplygokzclqb.supabase.co",
   supabaseAnonKey: "sb_publishable_Y-94-FenCgk-bnCEA2_xHQ_lncYPJHl",
   // Clave PÚBLICA para los avisos (etapa 5). Pega aquí la que te da vapid.html. La privada NO va aquí.
-  vapidPublicKey: "PEGA-AQUI-LA-CLAVE-PUBLICA"
+  vapidPublicKey: "BKZpBFVgnmvmGMoItNdpfvzbqkXitO1OjnHy6D0hc-IbS9TgRRNzp2FwgkaIpHJa8hjhviUTcC96-AJt0CEhkMg
+"
 };
