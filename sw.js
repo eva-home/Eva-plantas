@@ -1,7 +1,7 @@
 // Service worker de EVA Plantas: permite abrir la guía sin internet.
 // Cuando agregues plantas o cambies algo, sube el número de VERSION para renovar el caché.
-var VERSION = "eva-plantas-v9";
-var SHELL = ["./", "index.html", "logo.png", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "sensor-full.png", "sensor-head.png", "eva-app.css", "eva-app.js", "eva-especies.js", "eva-config.js", "eva-auth.js", "eva-plantas.js", "eva-estimar.js"];
+var VERSION = "eva-plantas-v10";
+var SHELL = ["./", "index.html", "logo.png", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "sensor-full.png", "sensor-head.png", "eva-app.css", "eva-app.js", "eva-especies.js", "eva-config.js", "eva-auth.js", "eva-plantas.js", "eva-estimar.js", "eva-push.js"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) {
@@ -69,4 +69,35 @@ self.addEventListener("fetch", function (e) {
       })
     );
   }
+});
+
+// ---------- Avisos (etapa 5) ----------
+// Llega un aviso desde el servidor: se muestra aunque la app esté cerrada.
+self.addEventListener("push", function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "EVA Plantas", {
+    body: d.body || "",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
+    tag: d.tag || "eva",
+    data: { plant: d.plant || null }
+  }));
+});
+
+// Al tocar el aviso: abre EVA directo en la ficha de la planta (o en Mis plantas).
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var plant = e.notification.data && e.notification.data.plant;
+  var scope = self.registration.scope;
+  var url = scope + (plant ? "?planta=" + encodeURIComponent(plant) : "") + "#mis-plantas";
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf(scope) === 0 && "focus" in list[i]) {
+        list[i].postMessage({ type: "eva-abrir", plant: plant });
+        return list[i].focus();
+      }
+    }
+    return self.clients.openWindow(url);
+  }));
 });

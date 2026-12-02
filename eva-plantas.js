@@ -13,7 +13,7 @@
   var plants = [], reads = {}, waters = {}, urls = {};
   var BUCKET = "plant-photos";
   var CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.2-2h6.6l1.2 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.2"/></svg>';
-  var view = "list", curId = null, listY = 0, byName = null;
+  var view = "list", curId = null, listY = 0, byName = null, pendingPlant = null;
 
   function $(id) { return document.getElementById(id); }
   function E(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -114,7 +114,7 @@
     }).then(function (rs) {
       for (var i = 0; i < rs.length; i++) if (rs[i].error) throw rs[i].error;
       plants = rs[0].data || []; reads = group(rs[1].data, "plant_id"); waters = group(rs[2].data, "plant_id");
-      return signAll().then(function () { loaded = true; loading = false; render(); });
+      return signAll().then(function () { loaded = true; loading = false; render(); if (pendingPlant) abrirPlanta(pendingPlant); });
     }).catch(function (e) { loadErr = true; loading = false; loadMsg = (e && e.message) || ""; render(); });
   }
   function clearAll() { uid = null; urls = {}; plants = []; reads = {}; waters = {}; loaded = false; loadErr = false; view = "list"; curId = null; closeSheet(); render(); }
@@ -209,7 +209,9 @@
     } else {
       h += plants.map(cardHTML).join("");
     }
+    h += '<div id="evaPushBox"></div>';
     root.innerHTML = h; fotos(root);
+    if (window.EvaPush) EvaPush.mount($("evaPushBox"));
     if (listY) { var y = listY; listY = 0; window.scrollTo(0, y); }
   }
 
@@ -430,6 +432,22 @@
     if (history.state && history.state.evaFicha) history.back(); else { view = "list"; render(); }
   }
   window.addEventListener("popstate", function () { if (view === "ficha") { view = "list"; render(); } });
+
+  // Abrir una planta desde un aviso (toque en la notificación): ?planta=ID o mensaje del service worker
+  function abrirPlanta(id) {
+    if (!id) return;
+    if (location.hash !== "#mis-plantas") { try { location.hash = "#mis-plantas"; } catch (e) {} }
+    if (loaded && findPlant(id)) {
+      pendingPlant = null; closeSheet(); listY = 0; curId = id; view = "ficha";
+      try { history.pushState({ evaFicha: 1 }, "", location.href); } catch (e) {}
+      render(); window.scrollTo(0, 0);
+    } else pendingPlant = id;
+  }
+  var qp = /[?&]planta=([\w-]+)/.exec(location.search);
+  if (qp) { pendingPlant = qp[1]; try { history.replaceState(null, "", location.pathname + "#mis-plantas"); } catch (e) {} }
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", function (e) { if (e.data && e.data.type === "eva-abrir") abrirPlanta(e.data.plant); });
+  }
 
   document.addEventListener("click", function (e) {
     if (!root || !root.contains(e.target)) return;

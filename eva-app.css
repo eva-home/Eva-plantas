@@ -193,3 +193,11 @@ body.eva-tabs { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .ph-hint { margin: 6px 0 12px; font-size: 0.78rem; color: var(--muted); text-align: center; }
 .g-foot2 { margin-top: 6px; justify-content: flex-start; }
 .sh-photo.empty svg { width: 40px; height: 40px; }
+
+/* Avisos de sed (etapa 5) */
+.push { margin-top: 18px; }
+.push .auth-t { font-size: 1.05rem; }
+.push-on { margin: 0 0 12px; font-weight: 600; font-size: 0.92rem; color: var(--mod-fg); }
+.push .btn2 { margin-top: 0; }
+.push .id-alt { margin: 8px 0 0; }
+.push .auth-msg { margin: 12px 0 0; }
