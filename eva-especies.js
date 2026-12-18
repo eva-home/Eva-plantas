@@ -1784,5 +1784,1067 @@ window.EVA_ESPECIES = {
 3.0,
 5.0
 ]
+},
+"Collar de corazones (Ceropegia)":{
+"sci":"Ceropegia woodii",
+"wiki":"Ceropegia woodii",
+"dry":[
+1.0,
+1.5,
+2.5
+]
+},
+"Helecho nido de ave (Asplenium)":{
+"sci":"Asplenium nidus",
+"wiki":"Asplenium nidus",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Stromanthe":{
+"sci":"Stromanthe sanguinea",
+"wiki":"Stromanthe",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Árbol de la abundancia (Portulacaria)":{
+"sci":"Portulacaria afra",
+"wiki":"Portulacaria afra",
+"dry":[
+1.0,
+1.5,
+2.5
+]
+},
+"Tuna (Opuntia ficus-indica)":{
+"sci":"Opuntia ficus-indica",
+"wiki":"Opuntia ficus-indica",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Bambú de la suerte (Dracaena sanderiana)":{
+"sci":"Dracaena sanderiana",
+"wiki":"Dracaena sanderiana",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Ficus Audrey (Ficus benghalensis)":{
+"sci":"Ficus benghalensis",
+"wiki":"Ficus benghalensis",
+"dry":[
+1.5,
+2.5,
+4.0
+]
+},
+"Ficus ginseng (Ficus microcarpa)":{
+"sci":"Ficus microcarpa",
+"wiki":"Ficus microcarpa",
+"dry":[
+1.5,
+2.5,
+4.0
+]
+},
+"Orquídea joya (Ludisia)":{
+"sci":"Ludisia discolor",
+"wiki":"Ludisia",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Orquídea Oncidium":{
+"sci":"Oncidium",
+"wiki":"Oncidium",
+"dry":[
+1.5,
+2.5,
+4.0
+]
+},
+"Orquídea Cattleya":{
+"sci":"Cattleya",
+"wiki":"Cattleya",
+"dry":[
+1.5,
+2.5,
+4.0
+]
+},
+"Orquídea Vanda":{
+"sci":"Vanda",
+"wiki":"Vanda",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Zapatito de Venus (Paphiopedilum)":{
+"sci":"Paphiopedilum",
+"wiki":"Paphiopedilum",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Planta salpicada (Hypoestes)":{
+"sci":"Hypoestes phyllostachya",
+"wiki":"Hypoestes phyllostachya",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Selaginella":{
+"sci":"Selaginella",
+"wiki":"Selaginella",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Gloxinia (Sinningia)":{
+"sci":"Sinningia speciosa",
+"wiki":"Sinningia speciosa",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Episcia":{
+"sci":"Episcia cupreata",
+"wiki":"Episcia cupreata",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Pez dorado (Nematanthus)":{
+"sci":"Nematanthus",
+"wiki":"Nematanthus",
+"dry":[
+1.5,
+2.5,
+4.0
+]
+},
+"Planta lápiz labial (Aeschynanthus)":{
+"sci":"Aeschynanthus",
+"wiki":"Aeschynanthus",
+"dry":[
+1.5,
+2.5,
+4.0
+]
+},
+"Planta sangre (Iresine)":{
+"sci":"Iresine herbstii",
+"wiki":"Iresine herbstii",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Dischidia":{
+"sci":"Dischidia nummularia",
+"wiki":"Dischidia nummularia",
+"dry":[
+1.5,
+2.5,
+4.0
+]
+},
+"Dedos azules (Curio repens)":{
+"sci":"Curio repens",
+"wiki":"Curio repens",
+"dry":[
+1.0,
+1.5,
+2.5
+]
+},
+"Mandíbula de tigre (Faucaria)":{
+"sci":"Faucaria tigrina",
+"wiki":"Faucaria tigrina",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Árbol de lápices (Euphorbia tirucalli)":{
+"sci":"Euphorbia tirucalli",
+"wiki":"Euphorbia tirucalli",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Palma majestuosa (Ravenea)":{
+"sci":"Ravenea rivularis",
+"wiki":"Ravenea rivularis",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Palmera enana (Phoenix roebelenii)":{
+"sci":"Phoenix roebelenii",
+"wiki":"Phoenix roebelenii",
+"dry":[
+1.5,
+2.5,
+4.0
+]
+},
+"Palmera canaria (Phoenix canariensis)":{
+"sci":"Phoenix canariensis",
+"wiki":"Phoenix canariensis",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Washingtonia":{
+"sci":"Washingtonia",
+"wiki":"Washingtonia",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Palmera excelsa (Trachycarpus)":{
+"sci":"Trachycarpus fortunei",
+"wiki":"Trachycarpus fortunei",
+"dry":[
+1.5,
+3.0,
+4.5
+]
+},
+"Palma chilena (Jubaea)":{
+"sci":"Jubaea chilensis",
+"wiki":"Jubaea",
+"dry":[
+1.5,
+3.0,
+4.5
+]
+},
+"Platanero ornamental (Musa)":{
+"sci":"Musa",
+"wiki":"Musa (plant)",
+"dry":[
+3.0,
+5.0,
+7.5
+]
+},
+"Rayito de sol (Lampranthus)":{
+"sci":"Lampranthus",
+"wiki":"Lampranthus",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Flor de seda (Portulaca)":{
+"sci":"Portulaca grandiflora",
+"wiki":"Portulaca grandiflora",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Farolito chino (Abutilon)":{
+"sci":"Abutilon",
+"wiki":"Abutilon",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Lobelia":{
+"sci":"Lobelia erinus",
+"wiki":"Lobelia erinus",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Torenia":{
+"sci":"Torenia fournieri",
+"wiki":"Torenia fournieri",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Cresta de gallo (Celosia)":{
+"sci":"Celosia argentea",
+"wiki":"Celosia argentea",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Agérato (Ageratum)":{
+"sci":"Ageratum houstonianum",
+"wiki":"Ageratum houstonianum",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Scaevola":{
+"sci":"Scaevola aemula",
+"wiki":"Scaevola aemula",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Millón de campanas (Calibrachoa)":{
+"sci":"Calibrachoa",
+"wiki":"Calibrachoa",
+"dry":[
+3.0,
+5.0,
+7.5
+]
+},
+"Nemesia":{
+"sci":"Nemesia",
+"wiki":"Nemesia (plant)",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Aguileña (Aquilegia)":{
+"sci":"Aquilegia",
+"wiki":"Aquilegia",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Espuela de caballero (Delphinium)":{
+"sci":"Delphinium",
+"wiki":"Delphinium",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Clarín (Lathyrus odoratus)":{
+"sci":"Lathyrus odoratus",
+"wiki":"Lathyrus odoratus",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Velo de novia (Gypsophila)":{
+"sci":"Gypsophila paniculata",
+"wiki":"Gypsophila paniculata",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Milenrama (Achillea)":{
+"sci":"Achillea millefolium",
+"wiki":"Achillea millefolium",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Penstemon":{
+"sci":"Penstemon",
+"wiki":"Penstemon",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Tritoma (Kniphofia)":{
+"sci":"Kniphofia",
+"wiki":"Kniphofia",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Achira (Canna)":{
+"sci":"Canna indica",
+"wiki":"Canna indica",
+"dry":[
+3.0,
+5.0,
+7.5
+]
+},
+"Crocosmia":{
+"sci":"Crocosmia",
+"wiki":"Crocosmia",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Azafrán ornamental (Crocus)":{
+"sci":"Crocus",
+"wiki":"Crocus",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Pitosporo (Pittosporum)":{
+"sci":"Pittosporum tobira",
+"wiki":"Pittosporum tobira",
+"dry":[
+1.5,
+3.0,
+4.5
+]
+},
+"Photinia":{
+"sci":"Photinia",
+"wiki":"Photinia",
+"dry":[
+1.5,
+3.0,
+4.5
+]
+},
+"Ligustrina (Ligustrum)":{
+"sci":"Ligustrum",
+"wiki":"Ligustrum",
+"dry":[
+1.5,
+3.0,
+4.5
+]
+},
+"Tuya (Thuja)":{
+"sci":"Thuja occidentalis",
+"wiki":"Thuja occidentalis",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Enebro (Juniperus)":{
+"sci":"Juniperus",
+"wiki":"Juniperus",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Arce japonés (Acer palmatum)":{
+"sci":"Acer palmatum",
+"wiki":"Acer palmatum",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Spiraea":{
+"sci":"Spiraea",
+"wiki":"Spiraea",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Limpiatubos (Callistemon)":{
+"sci":"Callistemon citrinus",
+"wiki":"Melaleuca citrina",
+"dry":[
+1.5,
+3.0,
+4.5
+]
+},
+"Grevillea":{
+"sci":"Grevillea",
+"wiki":"Grevillea",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Protea":{
+"sci":"Protea cynaroides",
+"wiki":"Protea cynaroides",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Formio (Phormium)":{
+"sci":"Phormium tenax",
+"wiki":"Phormium tenax",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Festuca azul (Festuca glauca)":{
+"sci":"Festuca glauca",
+"wiki":"Festuca glauca",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Santolina":{
+"sci":"Santolina chamaecyparissus",
+"wiki":"Santolina chamaecyparissus",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Gaillardia":{
+"sci":"Gaillardia",
+"wiki":"Gaillardia",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Coreopsis":{
+"sci":"Coreopsis",
+"wiki":"Coreopsis",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Falso jazmín (Solanum laxum)":{
+"sci":"Solanum laxum",
+"wiki":"Solanum laxum",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Trompeta (Campsis)":{
+"sci":"Campsis radicans",
+"wiki":"Campsis radicans",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Ojo de poeta (Thunbergia)":{
+"sci":"Thunbergia alata",
+"wiki":"Thunbergia alata",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Parra virgen (Parthenocissus)":{
+"sci":"Parthenocissus",
+"wiki":"Parthenocissus",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Ajo":{
+"sci":"Allium sativum",
+"wiki":"Allium sativum",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Cebolla":{
+"sci":"Allium cepa",
+"wiki":"Allium cepa",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Apio":{
+"sci":"Apium graveolens",
+"wiki":"Apium graveolens",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Brócoli (Brassica oleracea)":{
+"sci":"Brassica oleracea",
+"wiki":"Broccoli",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Rúcula":{
+"sci":"Eruca vesicaria",
+"wiki":"Eruca vesicaria",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Poroto verde":{
+"sci":"Phaseolus vulgaris",
+"wiki":"Phaseolus vulgaris",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Arveja":{
+"sci":"Pisum sativum",
+"wiki":"Pisum sativum",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Haba":{
+"sci":"Vicia faba",
+"wiki":"Vicia faba",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Choclo (maíz)":{
+"sci":"Zea mays",
+"wiki":"Zea mays",
+"dry":[
+3.0,
+5.0,
+7.5
+]
+},
+"Berenjena":{
+"sci":"Solanum melongena",
+"wiki":"Solanum melongena",
+"dry":[
+3.0,
+5.0,
+7.5
+]
+},
+"Papa":{
+"sci":"Solanum tuberosum",
+"wiki":"Solanum tuberosum",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Melón":{
+"sci":"Cucumis melo",
+"wiki":"Cucumis melo",
+"dry":[
+3.0,
+5.0,
+7.5
+]
+},
+"Sandía":{
+"sci":"Citrullus lanatus",
+"wiki":"Citrullus lanatus",
+"dry":[
+3.0,
+5.0,
+7.5
+]
+},
+"Estragón":{
+"sci":"Artemisia dracunculus",
+"wiki":"Artemisia dracunculus",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Stevia":{
+"sci":"Stevia rebaudiana",
+"wiki":"Stevia rebaudiana",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Ruda":{
+"sci":"Ruta graveolens",
+"wiki":"Ruta graveolens",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Hierba limón (Cymbopogon)":{
+"sci":"Cymbopogon citratus",
+"wiki":"Cymbopogon citratus",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Jengibre":{
+"sci":"Zingiber officinale",
+"wiki":"Zingiber officinale",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Laurel de cocina (Laurus)":{
+"sci":"Laurus nobilis",
+"wiki":"Laurus nobilis",
+"dry":[
+1.5,
+3.0,
+4.5
+]
+},
+"Palto (aguacate)":{
+"sci":"Persea americana",
+"wiki":"Persea americana",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Mandarino (maceta)":{
+"sci":"Citrus reticulata",
+"wiki":"Citrus reticulata",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Olivo":{
+"sci":"Olea europaea",
+"wiki":"Olea europaea",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Higuera":{
+"sci":"Ficus carica",
+"wiki":"Ficus carica",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Granado":{
+"sci":"Punica granatum",
+"wiki":"Punica granatum",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Feijoa":{
+"sci":"Acca sellowiana",
+"wiki":"Acca sellowiana",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Parra (vid)":{
+"sci":"Vitis vinifera",
+"wiki":"Vitis vinifera",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Manzano":{
+"sci":"Malus domestica",
+"wiki":"Malus domestica",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Cerezo":{
+"sci":"Prunus avium",
+"wiki":"Prunus avium",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Duraznero":{
+"sci":"Prunus persica",
+"wiki":"Prunus persica",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Ciruelo":{
+"sci":"Prunus domestica",
+"wiki":"Prunus domestica",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Peral":{
+"sci":"Pyrus communis",
+"wiki":"Pyrus communis",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Membrillo":{
+"sci":"Cydonia oblonga",
+"wiki":"Cydonia oblonga",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Almendro":{
+"sci":"Prunus dulcis",
+"wiki":"Prunus dulcis",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Grosellero (Ribes)":{
+"sci":"Ribes",
+"wiki":"Ribes",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Chirimoyo":{
+"sci":"Annona cherimola",
+"wiki":"Annona cherimola",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Maracuyá":{
+"sci":"Passiflora edulis",
+"wiki":"Passiflora edulis",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Quillay":{
+"sci":"Quillaja saponaria",
+"wiki":"Quillaja saponaria",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Peumo":{
+"sci":"Cryptocarya alba",
+"wiki":"Cryptocarya alba",
+"dry":[
+1.5,
+3.0,
+4.5
+]
+},
+"Canelo":{
+"sci":"Drimys winteri",
+"wiki":"Drimys winteri",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Coigüe (Nothofagus)":{
+"sci":"Nothofagus dombeyi",
+"wiki":"Nothofagus dombeyi",
+"dry":[
+2.5,
+4.0,
+6.0
+]
+},
+"Maitén":{
+"sci":"Maytenus boaria",
+"wiki":"Maytenus boaria",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Chilco (Fuchsia magellanica)":{
+"sci":"Fuchsia magellanica",
+"wiki":"Fuchsia magellanica",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Ulmo":{
+"sci":"Eucryphia cordifolia",
+"wiki":"Eucryphia cordifolia",
+"dry":[
+3.0,
+4.5,
+6.5
+]
+},
+"Chagual (Puya)":{
+"sci":"Puya chilensis",
+"wiki":"Puya chilensis",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Pata de guanaco (Cistanthe)":{
+"sci":"Cistanthe grandiflora",
+"wiki":"Cistanthe",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Matico (Buddleja globosa)":{
+"sci":"Buddleja globosa",
+"wiki":"Buddleja globosa",
+"dry":[
+2.0,
+3.0,
+5.0
+]
+},
+"Pimiento (Schinus molle)":{
+"sci":"Schinus molle",
+"wiki":"Schinus molle",
+"dry":[
+1.0,
+2.0,
+3.0
+]
+},
+"Espino (Vachellia caven)":{
+"sci":"Vachellia caven",
+"wiki":"Vachellia caven",
+"dry":[
+1.0,
+2.0,
+3.0
+]
 }
 };
