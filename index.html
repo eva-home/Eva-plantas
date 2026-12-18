@@ -851,7 +851,7 @@ if ("serviceWorker" in navigator) {
     img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
     img.src = url;
   }
-  var lastRes = null, lastPrev = null;
+  var lastRes = null, lastPrev = null, lastBlob = null; // lastBlob: la foto identificada, por si la quieren usar en Mis plantas
   var UMBRAL = 0.6; // coincidencia mínima (60%) para dar la ficha como segura
   function labelOf(r) { // nombre cotidiano primero: el del catálogo (Chile), luego el común de Pl@ntNet y al final el científico
     var ix = matchPlant(r.species);
@@ -923,6 +923,7 @@ if ("serviceWorker" in navigator) {
         h += refBox + '<ul style="list-style:none;margin:0;padding:0">' +
           rows[best].html.replace('<details class="more">', '<details class="more" open>').replace('<div class="meter"', sciLine + '<div class="meter"') + "</ul>";
         if (r.score < UMBRAL) h += '<p class="id-msg" style="margin-top:8px">La coincidencia es baja (' + pct(r) + "). Confirma que sea tu planta antes de seguir estos cuidados.</p>";
+        if (window.EvaPlantas && window.EvaAuth && EvaAuth.enabled) h += '<button type="button" class="inst-btn id-add" data-add="' + best + '"><span>AGREGAR A MIS PLANTAS</span></button>';
       } else {
         h += refBox + '<p class="id-name">' + esc(cn || sci) + "</p>" + sciLine +
           '<p class="id-msg">Esta planta todavía no está en el catálogo de EVA, así que no tengo su rango de humedad. Prueba con otra foto o búscala abajo por nombre.</p>';
@@ -935,6 +936,8 @@ if ("serviceWorker" in navigator) {
     if (refRes) loadRef(refRes);
   }
   out.addEventListener("click", function (e) {
+    var a = e.target.closest(".id-add");
+    if (a) { window.EvaPlantas.add(PLANTS[parseInt(a.getAttribute("data-add"), 10)][0], lastBlob); return; }
     var b = e.target.closest(".id-opt"); if (!b || !lastRes) return;
     show(lastRes, lastPrev, parseInt(b.getAttribute("data-k"), 10));
   });
@@ -944,7 +947,7 @@ if ("serviceWorker" in navigator) {
     busy = true; btn.disabled = true;
     resize(file, function (blob, prev) {
       if (!blob) { busy = false; btn.disabled = false; msg("No pude leer esa imagen. Prueba con otra."); return; }
-      msg("Identificando tu planta…", prev);
+      lastBlob = blob; msg("Identificando tu planta…", prev);
       var fd = new FormData();
       fd.append("images", blob, "planta.jpg"); fd.append("organs", "auto");
       fetch(PROXY_URL, { method: "POST", body: fd })
