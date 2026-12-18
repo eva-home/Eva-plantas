@@ -83,8 +83,15 @@
     var n = dayDiff(es.checkAt);
     return n <= 0 ? "hoy" : (n === 1 ? "mañana" : "~" + dayName(es.checkAt));
   }
-  function estHTML(es) {
-    if (!es || es.state === "none") return '<div class="est est-empty"><div class="est-h"><span class="est-ic" aria-hidden="true"></span><span class="est-tag">ESTIMACIÓN</span></div><p>Registra una medición o un riego y EVA empezará a estimar cuándo conviene revisar esta planta.</p></div>';
+  // Estimación en una línea (arriba de la ficha) y su explicación larga en "¿Por qué?" (plegable)
+  function estLine(es) {
+    if (!es || es.state === "none") return '<p class="fi-est none"><span class="est-ic" aria-hidden="true"></span><span>Registra un riego o una medición y EVA estimará cuándo revisarla.</span></p>';
+    var n = dayDiff(es.checkAt), when = es.state === "dry" || n <= 0 ? "revisar hoy" : (n === 1 ? "revisar mañana" : "revisar " + dayName(es.checkAt));
+    var lv = ["", "baja", "media", "alta"][es.level];
+    return '<p class="fi-est ' + es.state + '"><span class="est-ic" aria-hidden="true"></span><span><b>≈ ' + Math.round(es.est) + ' % ahora</b> · ' + E(when) + ' · confianza ' + lv + ' <span class="est-pill">estimada</span></span></p>';
+  }
+  function estWhy(es) {
+    if (!es || es.state === "none") return "";
     var lv = ["", "Baja", "Media", "Alta"][es.level];
     var dots = '<span class="lg-dots" aria-hidden="true">' + [1, 2, 3].map(function (i) { return "<i" + (i <= es.level ? ' class="on"' : "") + "></i>"; }).join("") + "</span>";
     var n = dayDiff(es.checkAt), when = n <= 0 ? "hoy" : (n === 1 ? "mañana" : "alrededor del " + dayName(es.checkAt));
@@ -96,31 +103,40 @@
     else if (!es.cycles) why = "Aún no tengo ciclos de secado de tu planta, así que uso valores típicos de la especie, algo cautelosos. Mide otra vez en unos días y se afina.";
     else why = "Basado en " + es.cycles + (es.cycles === 1 ? " ciclo" : " ciclos") + " de secado de tu planta y los valores típicos de la especie.";
     if (!es.assumed && es.age > 5) why += " Hace " + Math.round(es.age) + " días que no mides: mide de nuevo para confirmar.";
-    return '<div class="est ' + es.state + '"><div class="est-h"><span class="est-ic" aria-hidden="true"></span><span class="est-tag">ESTIMADA</span><span class="est-nm">No es una medición</span></div>' +
-      '<div class="est-v">≈ ' + Math.round(es.est) + '<small>%</small><span class="est-s"> ahora</span></div>' +
+    return '<details class="more fi-why" data-sec="why"' + (secOpen("why") ? " open" : "") + '><summary>¿Por qué?</summary><div class="panel">' +
+      '<p class="est-n"><b>' + E(head) + '</b></p><p class="est-w">' + E(why) + '</p>' +
       '<div class="est-c">Confianza ' + dots + ' <b>' + lv + '</b><span class="est-r"> · seca ≈ ' + pct(es.rate) + ' pts/día</span></div>' +
-      '<p class="est-n"><b>' + E(head) + '</b></p><p class="est-w">' + E(why) + '</p></div>';
+      '<p class="est-w">Es una estimación de EVA, no una medición: la humedad real la da tu medidor.</p></div></details>';
   }
+  // Secciones plegables de la ficha: recuerdan si estaban abiertas al volver a dibujar (por planta, mientras la app esté abierta)
+  var secs = {};
+  function secOpen(k) { return !!(secs[curId] && secs[curId][k]); }
+  function secSet(k, v) { (secs[curId] = secs[curId] || {})[k] = v; }
 
   // ---------- Supabase ----------
   function getClient() {
     if (sb) return Promise.resolve(sb);
     return window.EvaAuth.client().then(function (c) { sb = c; return c; });
   }
-  // Aviso abajo; con "act" lleva un botón (Deshacer, Anotar humedad…) y dura más
+  // Aviso abajo; con botones (Anotar humedad, Deshacer riego…) dura más
+  // acts: [{ l: "Texto del botón", fn: función }]. Si los botones no caben junto al texto, bajan a una segunda fila.
   var toastTimer = null;
-  function toast(m, act, fn, ms) {
+  function toast(m, acts, ms) {
     var old = document.querySelector(".eva-toast"); if (old) old.remove();
     clearTimeout(toastTimer);
-    var t = document.createElement("div"); t.className = "eva-toast" + (act ? " has-act" : ""); t.setAttribute("role", "status");
-    var s = document.createElement("span"); s.textContent = m; t.appendChild(s);
-    if (act) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = act;
-      b.addEventListener("click", function () { clearTimeout(toastTimer); t.remove(); fn(); });
-      t.appendChild(b);
+    var t = document.createElement("div"); t.className = "eva-toast" + (acts && acts.length ? " has-act" : ""); t.setAttribute("role", "status");
+    var s = document.createElement("span"); s.className = "toast-m"; s.textContent = m; t.appendChild(s);
+    if (acts && acts.length) {
+      var row = document.createElement("div"); row.className = "toast-acts";
+      acts.forEach(function (a) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "toast-act"; b.textContent = a.l;
+        b.addEventListener("click", function () { clearTimeout(toastTimer); t.remove(); a.fn(); });
+        row.appendChild(b);
+      });
+      t.appendChild(row);
     }
     document.body.appendChild(t);
-    toastTimer = setTimeout(function () { t.remove(); }, ms || (act ? 7000 : 3200));
+    toastTimer = setTimeout(function () { t.remove(); }, ms || (acts && acts.length ? 10000 : 3200));
   }
   function fail(e) {
     var m = ((e && e.message) || "").toLowerCase();
@@ -197,6 +213,19 @@
     if (u) showImg(box, u, "Foto de " + (box.getAttribute("data-alt") || "tu planta"));
   }
   function fotos(scope) { scope.querySelectorAll(".pphoto[data-path]").forEach(pintar); }
+  // Foto de la ficha en grande (mismo estilo que la foto de referencia de Pl@ntNet). Se cierra al tocar o con Escape.
+  function zoomPhoto(box) {
+    var im = box.querySelector("img"); if (!im) return;
+    var l = document.createElement("div"); l.className = "id-lb g-lb"; l.setAttribute("role", "dialog"); l.setAttribute("aria-modal", "true");
+    l.setAttribute("aria-label", im.alt); l.tabIndex = -1;
+    var big = new Image(); big.src = im.src; big.alt = im.alt; l.appendChild(big);
+    var x = document.createElement("button"); x.type = "button"; x.className = "g-lb-x"; x.setAttribute("aria-label", "Cerrar foto"); x.textContent = "×"; l.appendChild(x);
+    function close() { document.removeEventListener("keydown", key, true); l.remove(); box.focus && box.focus(); }
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    l.addEventListener("click", close);
+    document.addEventListener("keydown", key, true);
+    document.body.appendChild(l); l.focus();
+  }
 
   // Reduce la foto (máx. 960 px, JPEG) para que suba rápido y ocupe poco
   function shrink(file) {
@@ -317,42 +346,58 @@
 
   function renderFicha() {
     var p = findPlant(curId), sp = spOf(p), c = catOfP(sp), d = DATA[p.species] || {};
-    var r = lastR(p.id), w = lastW(p.id), u = urgOf(p), st = { t: u.t, l: u.l }, es = u.es;
+    var r = lastR(p.id), u = urgOf(p), es = u.es, name = p.nickname || p.species;
     var facts = ""; for (var i = 0; i < LABELS.length; i++) if (sp[6 + i]) facts += "<dt>" + LABELS[i] + "</dt><dd>" + E(sp[6 + i]) + "</dd>";
     var mk = r ? '<b class="mk" style="left:' + Math.max(0, Math.min(100, +r.moisture)) + '%" title="Última medición"></b>' : "";
-    var rs = reads[p.id] || [], ws = waters[p.id] || [];
+    var rs = reads[p.id] || [], ws = waters[p.id] || [], nAll = rs.length + ws.length;
+    function sec(k, title, sub, body) {
+      return '<details class="more fi-sec" data-sec="' + k + '"' + (secOpen(k) ? " open" : "") + '><summary><span class="sec-t">' + title + '</span>' +
+        (sub ? '<span class="sec-s">' + sub + '</span>' : '') + '</summary><div class="panel">' + body + '</div></details>';
+    }
+    var graf = rs.length ? chart(sp, rs.slice(0, 40).reverse(), ws, es) +
+      '<div class="clegend"><span><i class="lg-pt"></i>Medida</span>' + (es && es.proj ? '<span><i class="lg-est"></i>Estimada</span>' : '') + '<span><i class="lg-w"></i>Riego</span><span><i class="lg-band"></i>Rango ideal</span></div>' +
+      (rs.length > 40 ? '<p class="auth-h">El gráfico muestra las 40 mediciones más recientes.</p>' : '')
+      : '<p class="auth-s">Aún no hay mediciones. Registra la humedad para ver el gráfico.</p>';
+    var grafSub = (r ? 'Última medición ' + pct(r.moisture) + ' % · ' + E(ago(r.measured_at)) + ' · ' : 'Sin mediciones · ') + 'ideal ' + sp[2] + '–' + sp[3] + ' %';
     var h = '<div class="fi c-' + c + '"><button class="g-back" type="button" data-a="back">← Mis plantas</button>' +
-      '<div class="fi-ph"><div class="pphoto fi-photo' + (p.photo_path ? '' : ' empty') + '"' + (p.photo_path ? ' data-path="' + E(p.photo_path) + '" data-alt="' + E(p.nickname || p.species) + '"' : '') + '>' + LEAF + '</div>' +
+      '<div class="fi-ph">' + (p.photo_path
+        ? '<div class="pphoto fi-photo" role="button" tabindex="0" data-a="zoom" aria-label="Ver la foto de ' + E(name) + ' en grande" data-path="' + E(p.photo_path) + '" data-alt="' + E(name) + '">' + LEAF + '</div>'
+        : '<div class="pphoto fi-photo empty">' + LEAF + '</div>') +
       '<button class="ph-btn" type="button" data-a="photo">' + CAM + '<span>' + (p.photo_path ? "Cambiar foto" : "Añadir foto") + '</span></button></div>' +
-      '<h2 class="fi-t">' + E(p.nickname || p.species) + '</h2><p class="psci">' + E(p.nickname ? p.species + " · " : "") + E(d.sci || "") + '</p>' +
-      '<div class="prow"><span class="rng">' + sp[2] + "–" + sp[3] + '% ideal</span><span class="gchip ' + st.t + '">' + E(st.l) + '</span></div>' +
-      '<div class="meter" role="img" aria-label="Rango ideal ' + sp[2] + " a " + sp[3] + ' por ciento"><i style="left:' + sp[2] + "%;width:" + (sp[3] - sp[2]) + '%"></i>' + mk + '</div>' +
-      '<p class="pmeta">' + (r ? 'Última medición: <b>' + pct(r.moisture) + '%</b> · ' + E(ago(r.measured_at)) : 'Sin mediciones todavía') + '<br>' +
-      (w ? 'Último riego: <b>' + E(ago(w.watered_at)) + '</b>' : 'Sin riegos registrados') + '</p>' +
-      estHTML(es) +
-      '<p class="tip fi-tip">' + E(sp[4]) + '</p>' +
-      '<button class="inst-btn" type="button" data-a="water">' + DROP + '<span>REGISTRAR RIEGO</span></button>' +
-      '<button class="btn2" type="button" data-a="measure">Registrar humedad</button>' +
-      '<div class="card g-sec"><h3>Historial</h3>' + histHTML(sp, rs, ws, es) + '</div>' +
-      '<details class="more fi-more"><summary>Información y cuidados</summary><div class="panel"><p class="desc">' + E(sp[5]) + '</p><dl class="facts">' + facts + '</dl></div></details>' +
+      '<h2 class="fi-t">' + E(name) + '</h2><p class="psci">' + E(p.nickname ? p.species + " · " : "") + E(d.sci || "") + '</p>' +
+      '<div class="prow"><span class="gchip ' + u.t + '">' + E(u.l) + '</span></div>' +
+      estLine(es) + estWhy(es) +
+      '<div class="fi-acts"><button class="inst-btn" type="button" data-a="fwater">' + DROP + '<span>REGUÉ</span></button>' +
+      '<button class="btn2" type="button" data-a="register">' + PLUS + '<span>Registrar</span></button></div>' +
+      '<div class="fi-secs">' +
+      sec("graf", "Gráfico de humedad", grafSub, graf) +
+      sec("hist", "Historial", nAll ? nAll + (nAll === 1 ? " registro" : " registros") : "Sin registros", histHTML(sp, rs, ws)) +
+      sec("info", "Información y cuidados", "Rango ideal, luz, riego y más",
+        '<div class="prow"><span class="rng">' + sp[2] + "–" + sp[3] + '% ideal</span></div>' +
+        '<div class="meter" role="img" aria-label="Rango ideal ' + sp[2] + " a " + sp[3] + ' por ciento' + (r ? ', última medición ' + pct(r.moisture) + ' por ciento' : '') + '"><i style="left:' + sp[2] + "%;width:" + (sp[3] - sp[2]) + '%"></i>' + mk + '</div>' +
+        '<p class="tip">' + E(sp[4]) + '</p><p class="desc">' + E(sp[5]) + '</p><dl class="facts">' + facts + '</dl>') +
+      '</div>' +
       '<div class="g-foot"><button class="id-alt" type="button" data-a="rename">Cambiar nombre</button><button class="id-alt g-del" type="button" data-a="delete">Eliminar planta</button></div>' +
       (p.photo_path ? '<div class="g-foot g-foot2"><button class="id-alt" type="button" data-a="rmphoto">Quitar foto</button></div>' : '') + '</div>';
     root.innerHTML = h; fotos(root);
   }
 
-  function histHTML(sp, rs, ws, es) {
+  // Historial: los 3 más recientes; "Ver todo" muestra de a 50
+  var HIST_FIRST = 3, HIST_STEP = 50;
+  function histHTML(sp, rs, ws) {
     if (!rs.length && !ws.length) return '<p class="auth-s">Todavía no hay registros. Anota tu primer riego o medición.</p>';
-    var h = "";
-    if (rs.length) h += chart(sp, rs.slice(0, 40).reverse(), ws, es) +
-      '<div class="clegend"><span><i class="lg-pt"></i>Medida</span>' + (es && es.proj ? '<span><i class="lg-est"></i>Estimada</span>' : '') + '<span><i class="lg-w"></i>Riego</span><span><i class="lg-band"></i>Rango ideal</span></div>';
     var all = rs.map(function (x) { return { k: "r", t: x.measured_at, x: x }; }).concat(ws.map(function (x) { return { k: "w", t: x.watered_at, x: x }; }));
     all.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
-    h += '<ul class="hist">' + all.slice(0, 40).map(function (e) {
+    var shown = (secs[curId] && secs[curId].histN) || HIST_FIRST, h = "";
+    h += '<ul class="hist">' + all.slice(0, shown).map(function (e) {
       if (e.k === "w") return '<li class="hrow"><span class="hico w">' + DROP + '</span><div class="hmain"><b>Riego</b><div class="hsub">' + E(full(e.t)) + '</div>' + (e.x.note ? '<div class="hnote">' + E(e.x.note) + '</div>' : "") + '</div><button class="hdel" type="button" aria-label="Eliminar este riego" data-a="delw" data-id="' + E(e.x.id) + '">×</button></li>';
       var m = +e.x.moisture, tag = m < sp[2] ? "bajo el rango" : (m > sp[3] ? "sobre el rango" : "en rango");
       return '<li class="hrow"><span class="hico r">' + GAUGE + '</span><div class="hmain"><b>Humedad ' + pct(m) + '%</b> <span class="hok">· ' + tag + '</span><div class="hsub">' + E(full(e.t)) + (e.x.source === "sensor" ? " · Sensor" : " · Medida con tu medidor") + '</div>' + (e.x.note ? '<div class="hnote">' + E(e.x.note) + '</div>' : "") + '</div><button class="hdel" type="button" aria-label="Eliminar esta medición" data-a="delr" data-id="' + E(e.x.id) + '">×</button></li>';
     }).join("") + "</ul>";
-    if (all.length > 40) h += '<p class="auth-h">Mostrando los 40 registros más recientes.</p>';
+    if (all.length > shown) {
+      var rest = all.length - shown;
+      h += '<button class="btn2 hist-more" type="button" data-a="histmore">' + (shown === HIST_FIRST ? "Ver todo (" + all.length + ")" : "Ver más (quedan " + rest + ")") + '</button>';
+    }
     return h;
   }
 
@@ -454,31 +499,76 @@
     });
   }
 
-  function sheetMeasure(id, after) {
+  // Un solo formulario: riego y/o humedad, con una sola fecha (por defecto ahora, escondida tras "Cambiar fecha").
+  // opt.measure: viene de "Anotar humedad" (la casilla de humedad parte marcada).
+  function sheetRegister(id, opt) {
+    opt = opt || {};
     var p = findPlant(id), sp = spOf(p), t0 = localInput(new Date());
-    var box = openSheet(
-      (after ? '<h2 class="sh-t">Riego registrado</h2><p class="auth-s">¿Quieres anotar la humedad después del riego? Rango ideal: <b>' + sp[2] + "–" + sp[3] + '%</b>.</p>'
-        : '<h2 class="sh-t">Registrar humedad</h2><p class="auth-s">Pon el % que marca tu medidor. Rango ideal: <b>' + sp[2] + "–" + sp[3] + '%</b>.</p>') +
-      '<form novalidate><label class="auth-l">Humedad medida (%)<input class="auth-i" name="m" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 55"></label>' +
-      (after ? "" : '<label class="auth-l">Fecha y hora<input class="auth-i" name="t" type="datetime-local" value="' + t0 + '" max="' + localInput(new Date(Date.now() + 6e4)) + '"></label>') +
-      '<label class="auth-l">Observación (opcional)<input class="auth-i" name="n" maxlength="300" autocomplete="off" placeholder="Ej: hojas caídas"></label>' +
-      '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit"><span>GUARDAR MEDICIÓN</span></button></form>' +
-      (after ? '<button class="id-alt" type="button" data-x="skip">Ahora no</button>' : ""));
-    var sk = box.querySelector('[data-x="skip"]'); if (sk) sk.addEventListener("click", closeSheet);
-    box.querySelector("form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var f = e.target, v = parseFloat(String(f.m.value).trim().replace(",", "."));
-      if (isNaN(v) || v < 0 || v > 100) return msgIn(box, "Escribe un número entre 0 y 100.");
-      var when = (after || f.t.value === t0) ? new Date() : new Date(f.t.value); // si no cambió la hora, se usa el instante exacto
-      if (isNaN(when)) return msgIn(box, "Revisa la fecha y la hora.");
-      if (when.getTime() > Date.now() + 6e4) return msgIn(box, "La fecha no puede ser futura.");
-      var btn = f.querySelector("button[type=submit]"); lock(btn, true);
-      getClient().then(function (c) { return c.from("readings").insert({ plant_id: id, moisture: v, measured_at: when.toISOString(), note: f.n.value.trim() || null }).select().single(); }).then(function (r) {
-        if (r.error) throw r.error;
-        (reads[id] = reads[id] || []).push(r.data); reads[id].sort(function (a, b) { return new Date(b.measured_at) - new Date(a.measured_at); });
-        closeSheet(); render(); toast("Medición guardada");
-      }).catch(function (er) { lock(btn, false); fail(er); });
+    var box = openSheet('<h2 class="sh-t">Registrar</h2><p class="auth-s">' + E(p.nickname || p.species) + ' · rango ideal <b>' + sp[2] + "–" + sp[3] + '%</b></p>' +
+      '<form novalidate>' +
+      '<label class="rg-opt"><input type="checkbox" name="w"><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + DROP + 'Regué</span></label>' +
+      '<label class="rg-opt"><input type="checkbox" name="mm"' + (opt.measure ? " checked" : "") + '><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + GAUGE + 'Medí la humedad</span></label>' +
+      '<label class="auth-l rg-pct"' + (opt.measure ? "" : " hidden") + '>Humedad que marca tu medidor (%)<input class="auth-i" name="m" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 55"></label>' +
+      '<p class="rg-when">Fecha: <b>Ahora</b> · <button class="rg-link" type="button" data-x="when">Cambiar fecha</button></p>' +
+      '<label class="auth-l rg-t" hidden>Fecha y hora<input class="auth-i" name="t" type="datetime-local" value="' + t0 + '" max="' + localInput(new Date(Date.now() + 6e4)) + '"></label>' +
+      '<label class="auth-l">Nota (opcional)<input class="auth-i" name="n" maxlength="300" autocomplete="off" placeholder="Ej: con abono, hojas caídas"></label>' +
+      '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit"><span>GUARDAR</span></button></form>');
+    var f = box.querySelector("form"), pctBox = box.querySelector(".rg-pct");
+    f.mm.addEventListener("change", function () { pctBox.hidden = !f.mm.checked; if (f.mm.checked) f.m.focus(); });
+    box.querySelector('[data-x="when"]').addEventListener("click", function () {
+      box.querySelector(".rg-when").hidden = true; box.querySelector(".rg-t").hidden = false; f.t.focus();
     });
+    if (opt.measure) setTimeout(function () { f.m.focus(); }, 60);
+    function note(t, m) { var el = box.querySelector(".auth-msg"); el.className = "auth-msg " + t; el.textContent = m; }
+    var wSaved = false; // el riego ya quedó guardado en un intento anterior (falló solo la humedad)
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var doW = f.w.checked, doM = f.mm.checked, v = null;
+      if (!doW && !doM) return note("err", "Marca “Regué”, “Medí la humedad” o ambas.");
+      if (doM) { v = parseFloat(String(f.m.value).trim().replace(",", ".")); if (isNaN(v) || v < 0 || v > 100) return note("err", "Escribe la humedad: un número entre 0 y 100."); }
+      var when = f.t.value === t0 ? new Date() : new Date(f.t.value); // si no cambió la hora, se usa el instante exacto
+      if (!f.t.value || isNaN(when)) return note("err", "Revisa la fecha y la hora.");
+      if (when.getTime() > Date.now() + 6e4) return note("err", "La fecha no puede ser futura.");
+      var txt = f.n.value.trim() || null, btn = f.querySelector("button[type=submit]"), c, wOk = false;
+      lock(btn, true);
+      getClient().then(function (cl) {
+        c = cl;
+        if (!doW) return null;
+        return c.from("waterings").insert({ plant_id: id, watered_at: when.toISOString(), note: txt }).select().single().then(function (r) {
+          if (r.error) throw { stage: "w", e: r.error };
+          addWater(id, r.data); wOk = wSaved = true;
+        }, function (er) { throw { stage: "w", e: er }; });
+      }).then(function () {
+        if (!doM) return null;
+        // con riego y humedad a la vez, la medición queda 1 segundo después: así se lee "regué y luego medí"
+        var t = doW || wSaved ? new Date(when.getTime() + 1000) : when;
+        return c.from("readings").insert({ plant_id: id, moisture: v, measured_at: t.toISOString(), note: txt }).select().single().then(function (r) {
+          if (r.error) throw { stage: "m", e: r.error };
+          addRead(id, r.data);
+        }, function (er) { throw { stage: "m", e: er }; });
+      }).then(function () {
+        closeSheet(); render();
+        toast(doW && doM ? "Riego y humedad guardados" : (doW ? "Riego guardado" : "Humedad guardada"));
+      }).catch(function (x) {
+        lock(btn, false);
+        var why = errText(x && x.e ? x.e : x);
+        if (x && x.stage === "m" && wOk) {
+          // El riego quedó guardado y la humedad no: se avisa y se desmarca el riego para no repetirlo al reintentar
+          render(); f.w.checked = false;
+          note("err", "Se guardó el riego, pero NO la humedad (" + why + "). Toca Guardar para intentar de nuevo solo la humedad.");
+        } else {
+          note("err", (doW && doM ? "No se guardó nada: ni el riego ni la humedad (" : "No se guardó (") + why + "). Inténtalo de nuevo.");
+        }
+      });
+    });
+  }
+  function errText(e) {
+    var m = ((e && e.message) || "").toLowerCase();
+    return m.indexOf("fetch") > -1 || m.indexOf("network") > -1 ? "sin conexión" : "error del servidor";
+  }
+  function addRead(id, row) {
+    (reads[id] = reads[id] || []).push(row);
+    reads[id].sort(function (a, b) { return new Date(b.measured_at) - new Date(a.measured_at); });
   }
 
   function addWater(id, row) {
@@ -492,36 +582,18 @@
     }).catch(fail);
   }
 
-  // Botón rápido "Regué" en la tarjeta: guarda el riego ahora, sin abrir la ficha, y permite deshacerlo
+  // "Regué" (en la tarjeta y en la ficha): guarda el riego ahora. El aviso ofrece anotar la humedad o deshacer el riego.
   function quickWater(id, btn) {
     if (btn.disabled) return; lock(btn, true);
     var p = findPlant(id);
     getClient().then(function (c) { return c.from("waterings").insert({ plant_id: id }).select().single(); }).then(function (r) {
       if (r.error) throw r.error;
       addWater(id, r.data); render();
-      toast("Riego guardado: " + (p.nickname || p.species), "Deshacer", function () { undoWater(id, r.data.id); });
+      toast("Riego guardado: " + (p.nickname || p.species), [
+        { l: "Anotar humedad", fn: function () { sheetRegister(id, { measure: true }); } },
+        { l: "Deshacer riego", fn: function () { undoWater(id, r.data.id); } }
+      ]);
     }).catch(function (er) { lock(btn, false); fail(er); });
-  }
-
-  // Desde la ficha: se elige la fecha y la hora (sin fechas futuras), como en la medición
-  function sheetWater(id) {
-    var t0 = localInput(new Date());
-    var box = openSheet('<h2 class="sh-t">Registrar riego</h2><p class="auth-s">Si regaste antes, cambia la fecha y la hora.</p>' +
-      '<form novalidate><label class="auth-l">Fecha y hora<input class="auth-i" name="t" type="datetime-local" value="' + t0 + '" max="' + localInput(new Date(Date.now() + 6e4)) + '"></label>' +
-      '<label class="auth-l">Observación (opcional)<input class="auth-i" name="n" maxlength="300" autocomplete="off" placeholder="Ej: con abono"></label>' +
-      '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit">' + DROP + '<span>GUARDAR RIEGO</span></button></form>');
-    box.querySelector("form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var f = e.target, when = f.t.value === t0 ? new Date() : new Date(f.t.value); // si no cambió la hora, se usa el instante exacto
-      if (!f.t.value || isNaN(when)) return msgIn(box, "Revisa la fecha y la hora.");
-      if (when.getTime() > Date.now() + 6e4) return msgIn(box, "La fecha no puede ser futura.");
-      var btn = f.querySelector("button[type=submit]"); lock(btn, true);
-      getClient().then(function (c) { return c.from("waterings").insert({ plant_id: id, watered_at: when.toISOString(), note: f.n.value.trim() || null }).select().single(); }).then(function (r) {
-        if (r.error) throw r.error;
-        addWater(id, r.data); closeSheet(); render();
-        toast("Riego guardado", "Anotar humedad", function () { sheetMeasure(id, false); }, 9000);
-      }).catch(function (er) { lock(btn, false); fail(er); });
-    });
   }
 
   function sheetRename(id) {
@@ -557,7 +629,7 @@
 
   // ---------- navegación ----------
   function openFicha(id) {
-    listY = window.pageYOffset || 0; curId = id; view = "ficha";
+    listY = window.pageYOffset || 0; curId = id; view = "ficha"; secs[id] = {}; // cada vez que se abre, las secciones parten cerradas
     try { history.pushState({ evaFicha: 1 }, "", location.href); } catch (e) {}
     render(); window.scrollTo(0, 0);
   }
@@ -608,9 +680,14 @@
       if (k === "add") sheetAdd();
       else if (k === "retry") load();
       else if (k === "back") backToList();
-      else if (k === "water") sheetWater(curId);
+      else if (k === "fwater") quickWater(curId, a);
       else if (k === "qwater") quickWater(a.getAttribute("data-id"), a);
-      else if (k === "measure") sheetMeasure(curId, false);
+      else if (k === "register") sheetRegister(curId);
+      else if (k === "zoom") zoomPhoto(a);
+      else if (k === "histmore") {
+        var n = (secs[curId] && secs[curId].histN) || HIST_FIRST;
+        secSet("histN", n === HIST_FIRST ? HIST_STEP : n + HIST_STEP); render();
+      }
       else if (k === "rename") sheetRename(curId);
       else if (k === "photo") changePhoto(curId);
       else if (k === "rmphoto") { if (window.confirm("¿Quitar la foto de esta planta?")) removePhoto(curId); }
@@ -622,8 +699,15 @@
     var card = e.target.closest(".g-card"); if (card) openFicha(card.getAttribute("data-id"));
   });
   document.addEventListener("keydown", function (e) {
-    if ((e.key === "Enter" || e.key === " ") && e.target.classList && e.target.classList.contains("g-card")) { e.preventDefault(); openFicha(e.target.getAttribute("data-id")); }
+    if (!(e.key === "Enter" || e.key === " ") || !e.target.classList) return;
+    if (e.target.classList.contains("g-card")) { e.preventDefault(); openFicha(e.target.getAttribute("data-id")); }
+    else if (e.target.classList.contains("fi-photo") && e.target.getAttribute("data-a") === "zoom") { e.preventDefault(); zoomPhoto(e.target); }
   });
+  // Recuerda qué secciones de la ficha estaban abiertas (para que no se cierren al registrar algo)
+  document.addEventListener("toggle", function (e) {
+    var d = e.target; if (!root || !root.contains(d) || !d.getAttribute) return;
+    var k = d.getAttribute("data-sec"); if (k && curId) secSet(k, d.open);
+  }, true);
 
   // Si la sesión ya estaba abierta cuando cargó este archivo
   setTimeout(function () { var s = window.EvaAuth && EvaAuth.session && EvaAuth.session(); if (s && s.user.id !== uid) { uid = s.user.id; load(); } }, 0);
