@@ -89,9 +89,10 @@
   var fecha = new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
   home.innerHTML = '<div class="wrap">' +
     '<header class="brand"><picture><source srcset="logo-eva-oscuro.png" media="(prefers-color-scheme: dark)"><img src="logo-eva.png" alt="EVA" width="190" height="62"></picture><span class="gold-rule" aria-hidden="true"></span></header>' +
-    '<h1 class="hi" id="evaHi">Hola</h1><p class="hi-date">' + h(fecha.charAt(0).toUpperCase() + fecha.slice(1)) + '</p>' +
-    '<div id="evaName"></div><div id="evaHero" aria-live="polite"></div><div id="evaDue"></div>' +
     '<div id="evaInstallSlot"></div>' +
+    '<h1 class="hi" id="evaHi">Hola</h1><p class="hi-date">' + h(fecha.charAt(0).toUpperCase() + fecha.slice(1)) + '</p>' +
+    '<div id="evaName"></div><div id="evaStreak"></div><div id="evaHero" aria-live="polite"></div>' +
+    '<p class="tip-day" id="evaTip"></p>' +
     '<button class="quick-id" type="button" data-h="identify"><span class="qi-ic">' + CAM + '</span><span><b>Identificar planta con foto</b><i>Toma una foto y mira sus cuidados</i></span></button>' +
     '</div>';
   guiaEls[0].insertAdjacentElement("beforebegin", home);
@@ -102,14 +103,34 @@
     return '<div class="hero"><span class="hero-ic" aria-hidden="true">' + DROP + '</span><p class="hero-k">' + kicker + '</p><p class="hero-t">' + title + '</p>' +
       (text ? '<p class="hero-s">' + text + '</p>' : '') + (btn ? '<button class="hero-btn" type="button" data-h="' + act + '">' + btn + '</button>' : '') + '</div>';
   }
-  var SKEL = '<div class="skel skel-hero" aria-label="Cargando"></div><div class="skel skel-row"></div>';
+  var SKEL = '<div class="skel skel-hero" aria-label="Cargando"></div>';
   function userName() { var u = session && session.user; return named || (u && u.user_metadata && u.user_metadata.eva_nombre) || ""; }
 
+  // Consejo del día según la estación en Chile (hemisferio sur); cambia cada día
+  var TIPS = {
+    verano: ["Riega temprano o al atardecer: con calor, el agua del mediodía se evapora rápido.", "Con calor la tierra se seca antes. Mide más seguido las macetas chicas.", "Aleja del vidrio las plantas que reciben sol fuerte de tarde.", "Si sales varios días, agrupa las macetas a la sombra y riégalas antes de irte.", "Revisa el envés de las hojas: la arañita roja aparece con calor y aire seco."],
+    "otoño": ["Las plantas crecen más lento: espacia los riegos y mide antes de regar.", "Retira las hojas secas para evitar hongos.", "Acerca tus plantas a la ventana: cada vez hay menos horas de luz.", "Baja el abono poco a poco antes del invierno.", "Vacía el agua que quede en los platos después de regar."],
+    invierno: ["Riega menos: con frío la tierra tarda mucho más en secarse.", "Riega a media mañana y con agua a temperatura ambiente.", "Aleja las plantas de estufas y corrientes de aire frío.", "Limpia el polvo de las hojas para que aprovechen la poca luz.", "Espera a la primavera para trasplantar."],
+    primavera: ["Vuelve el crecimiento: buen momento para abonar.", "Si las raíces asoman por abajo, es hora de trasplantar.", "Aumenta los riegos de a poco y mide antes de cada uno.", "Acostumbra las plantas al sol gradualmente para que no se quemen.", "Revisa los brotes nuevos: a los pulgones les encantan."]
+  };
+  function tipToday() {
+    var d = new Date(), m = d.getMonth();
+    var s = m === 11 || m < 2 ? "verano" : (m < 5 ? "otoño" : (m < 8 ? "invierno" : "primavera"));
+    var n = Math.floor(Date.UTC(d.getFullYear(), m, d.getDate()) / 864e5);
+    return "<b>Consejo de hoy:</b> " + TIPS[s][n % TIPS[s].length];
+  }
+  function streakHTML(s) {
+    var k = s.streak;
+    return '<div class="streak"><span class="st-n">' + k + '</span><p class="st-t">' + (k === 1 ? "día" : "días") + ' de<br>racha</p><ol class="st-w" aria-label="Últimos 7 días">' +
+      s.week.map(function (d) { return '<li class="' + (d.on ? "on" : (d.today ? "hoy" : "")) + '" aria-label="' + d.name + (d.on ? ": con registro" : ": sin registro") + '"><i></i>' + d.name.charAt(0).toUpperCase() + '</li>'; }).join("") + '</ol></div>';
+  }
+
   function paintHome() {
-    var n = userName(), box = document.getElementById("evaHero"), list = document.getElementById("evaDue");
+    var n = userName(), box = document.getElementById("evaHero"), racha = document.getElementById("evaStreak");
     document.getElementById("evaHi").textContent = n ? "Hola, " + n : "Hola";
+    document.getElementById("evaTip").innerHTML = tipToday();
     paintName();
-    list.innerHTML = "";
+    racha.innerHTML = "";
     var s = window.EvaPlantas && EvaPlantas.summary ? EvaPlantas.summary() : null;
     if (!known) { box.innerHTML = SKEL; return; }
     if (!session) { 
@@ -119,19 +140,21 @@
       box.innerHTML = hero("TU JARDÍN", "Cuida tus plantas con EVA", "Entra a tu cuenta para ver cuáles necesitan agua.", "Entrar o crear cuenta", "mis"); return; }
     if (!s || s.error) { box.innerHTML = hero("PARA HOY", "No pude cargar tus plantas", "Revisa tu conexión.", "Ver Mis plantas", "mis"); return; }
     if (!s.ready) { box.innerHTML = SKEL; return; }
-    if (!s.count) { box.innerHTML = hero("TU JARDÍN", "Tu jardín empieza aquí", "Agrega tu primera planta y EVA te dirá cuándo revisarla.", "Agregar mi primera planta", "add"); return; }
-    var k = s.due.length;
-    if (!k) { box.innerHTML = hero("PARA HOY", "Todo en orden", s.next ? "Próxima revisión: " + h(s.next) : "", "Ver mis plantas", "mis"); return; }
-    var water = s.due.every(function (p) { return p.water; });
-    var title = k === 1 ? (water ? "1 planta necesita agua hoy" : "Conviene revisar 1 planta hoy") : (water ? k + " plantas necesitan agua hoy" : "Conviene revisar " + k + " plantas hoy");
-    box.innerHTML = hero("PARA HOY", title, "", "Ver mis plantas", "mis");
-    list.innerHTML = s.due.slice(0, 4).map(function (p, i) {
-      return '<div class="due-row" style="--i:' + i + '"><button class="due-open" type="button" data-h="open" data-id="' + h(p.id) + '"><span class="pphoto" data-sp="' + h(p.species) + '">' + LEAF + '</span>' +
-        '<span class="due-tx"><b>' + h(p.name) + '</b><i>' + h(p.sub) + '</i></span></button>' +
-        '<button class="due-water" type="button" data-h="water" data-id="' + h(p.id) + '" aria-label="Registrar riego ahora de ' + h(p.name) + '">' + DROP + '<span>Regar</span></button></div>';
-    }).join("");
-    list.querySelectorAll(".pphoto").forEach(function (el, i) {
-      var p = s.due[i];
+    if (!s.count) { box.innerHTML = hero("TU JARDÍN", "Agrega tu primera planta", "EVA te avisará cuándo revisarla y contará tu racha de cuidado.", "Agregar mi primera planta", "add"); return; }
+    racha.innerHTML = streakHTML(s);
+    var k = s.dueCount, title;
+    if (!k) title = s.nextLabel;
+    else if (s.water) title = k === 1 ? "1 planta necesita agua hoy" : k + " plantas necesitan agua hoy";
+    else title = k === 1 ? "Conviene revisar 1 planta hoy" : "Conviene revisar " + k + " plantas hoy";
+    box.innerHTML = '<div class="hero"><span class="hero-ic" aria-hidden="true">' + DROP + '</span><p class="hero-k">PRÓXIMO RIEGO</p><p class="hero-t">' + h(title) + '</p>' +
+      s.rows.map(function (p, i) {
+        return '<div class="next-row" style="--i:' + i + '"><button class="next-open" type="button" data-h="open" data-id="' + h(p.id) + '"><span class="pphoto">' + LEAF + '</span>' +
+          '<span class="next-tx"><b>' + h(p.name) + '</b><i>' + h(p.sub) + '</i></span></button>' +
+          '<button class="next-water" type="button" data-h="water" data-id="' + h(p.id) + '" aria-label="Regar ahora ' + h(p.name) + '">Regar ahora</button></div>';
+      }).join("") +
+      (k > s.rows.length ? '<button class="next-all" type="button" data-h="mis">Ver las ' + k + ' en Mis plantas</button>' : '') + '</div>';
+    box.querySelectorAll(".pphoto").forEach(function (el, i) {
+      var p = s.rows[i];
       if (p.photo) { var im = new Image(); im.alt = ""; im.onload = function () { el.appendChild(im); el.classList.add("has"); im.classList.add("on"); }; im.src = p.photo; }
       else pintarFoto(el, p.species);
     });
@@ -164,7 +187,7 @@
     if (k === "mis") ir("mis");
     else if (k === "add") { ir("mis"); EvaPlantas.openAdd(); }
     else if (k === "open") { ir("mis"); EvaPlantas.open(id); }
-    else if (k === "water") EvaPlantas.water(id, b);
+    else if (k === "water") EvaPlantas.waterSheet(id);
     else if (k === "noname") { lsSet("eva-sin-nombre", "1"); paintName(); }
     else if (k === "identify") { ir("guia"); var c = document.getElementById("identCard"); if (c) c.scrollIntoView({ block: "start" }); }
   });

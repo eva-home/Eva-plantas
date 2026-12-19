@@ -303,22 +303,44 @@
     mini.classList.toggle("show", r.bottom < 70);
   }
   window.addEventListener("scroll", onScroll, { passive: true });
-  // Resumen para Inicio (usa la misma urgencia que la lista)
+  function dayKey(d) { d = new Date(d); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); }
+  // Racha: días seguidos con algún riego o medición. Hoy sin registro todavía no la corta.
+  function streakInfo() {
+    var days = {}, k = 0, week = [], i;
+    plants.forEach(function (p) {
+      (reads[p.id] || []).forEach(function (x) { days[dayKey(x.measured_at)] = 1; });
+      (waters[p.id] || []).forEach(function (x) { days[dayKey(x.watered_at)] = 1; });
+    });
+    function ago(n) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return d; }
+    for (i = days[dayKey(ago(0))] ? 0 : 1; days[dayKey(ago(i))]; i++) k++;
+    for (i = 6; i >= 0; i--) week.push({ name: ago(i).toLocaleDateString("es-CL", { weekday: "long" }), on: !!days[dayKey(ago(i))], today: i === 0 });
+    return { streak: k, week: week };
+  }
+  // Resumen para Inicio (usa la misma urgencia que la lista): las plantas de hoy o, si no hay, las más próximas
   function summary() {
     if (!uid) return null;
     if (loadErr) return { error: true };
     if (!loaded) return { ready: false };
-    var due = [], next = null;
-    sortedIds().map(findPlant).forEach(function (p) {
-      if (!p) return;
-      var u = urgOf(p), r = lastR(p.id), w = lastW(p.id), sp = spOf(p);
-      if (u.rank <= 1) due.push({ id: p.id, name: p.nickname || p.species, species: p.species, photo: p.photo_path && urls[p.photo_path] || "",
-        // "necesita agua" solo con una medición reciente (menos de 48 h) bajo el mínimo; si es estimación, "conviene revisar"
-        water: !!r && statusOf(sp, r, w).t === "low" && Date.now() - new Date(r.measured_at) < 1728e5,
-        sub: ringOf(p, u).txt.replace("Humedad estimada", "Estimada:") });
-      else if (u.at < Infinity && (!next || u.at < next.at)) next = { at: u.at, t: nextText(u.es) + " (" + (p.nickname || p.species) + ")" };
+    var all = sortedIds().map(findPlant).filter(Boolean).map(function (p) { return { p: p, u: urgOf(p) }; });
+    var due = all.filter(function (x) { return x.u.rank <= 1; }), pick = due, label = "";
+    if (!due.length) {
+      var dated = all.filter(function (x) { return x.u.at < Infinity; }).sort(function (a, b) { return a.u.at - b.u.at; });
+      if (dated.length) {
+        pick = dated.filter(function (x) { return dayDiff(x.u.es.checkAt) === dayDiff(dated[0].u.es.checkAt); });
+        var t = nextText(dated[0].u.es); label = t.charAt(0) === "~" ? t.charAt(1).toUpperCase() + t.slice(2) : t.charAt(0).toUpperCase() + t.slice(1);
+      } else { pick = all.slice(0, 1); label = "Aún sin fecha estimada"; }
+    }
+    var water = due.length > 0;
+    var rows = pick.map(function (x) {
+      var p = x.p, u = x.u, r = lastR(p.id);
+      // "necesita agua" solo con una medición reciente (menos de 48 h) bajo el mínimo; si es estimación, "conviene revisar"
+      if (due.length && !(r && statusOf(spOf(p), r, lastW(p.id)).t === "low" && Date.now() - new Date(r.measured_at) < 1728e5)) water = false;
+      var ring = ringOf(p, u).txt.replace("Humedad estimada", "Estimada:"), n = u.at < Infinity ? dayDiff(u.es.checkAt) : null;
+      var when = due.length ? "Hoy" : (n == null ? "" : (n === 1 ? "Mañana" : "En " + n + " días"));
+      return { id: p.id, name: p.nickname || p.species, species: p.species, photo: p.photo_path && urls[p.photo_path] || "", sub: (when ? when + " · " : "") + ring };
     });
-    return { ready: true, count: plants.length, due: due, next: next && next.t };
+    var s = streakInfo();
+    return { ready: true, count: plants.length, rows: rows.slice(0, 3), dueCount: due.length, water: water, nextLabel: label, streak: s.streak, week: s.week };
   }
   // Porcentaje para el anillo: la estimación si existe; si no, la última medición
   function ringOf(p, u) {
@@ -562,7 +584,7 @@
     var p = findPlant(id), sp = spOf(p), t0 = localInput(new Date());
     var box = openSheet('<h2 class="sh-t">Registrar</h2><p class="auth-s">' + E(p.nickname || p.species) + ' · rango ideal <b>' + sp[2] + "–" + sp[3] + '%</b></p>' +
       '<form novalidate>' +
-      '<label class="rg-opt"><input type="checkbox" name="w"><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + DROP + 'Regué</span></label>' +
+      '<label class="rg-opt"><input type="checkbox" name="w"' + (opt.water ? " checked" : "") + '><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + DROP + 'Regué</span></label>' +
       '<label class="rg-opt"><input type="checkbox" name="mm"' + (opt.measure ? " checked" : "") + '><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + GAUGE + 'Medí la humedad</span></label>' +
       '<div class="rg-pct"' + (opt.measure ? "" : " hidden") + '><details class="more rg-how"><summary>¿Cómo medir correctamente?</summary><div class="panel"></div></details>' +
       '<label class="auth-l">Humedad que marca tu medidor (%)<input class="auth-i rg-num" name="m" type="text" inputmode="decimal" autocomplete="off" placeholder="55"></label>' +
@@ -727,7 +749,7 @@
   window.EvaPlantas = {
     add: addFromCatalog, summary: summary, openAdd: function () { if (uid && loaded) sheetAdd(); },
     open: function (id) { if (findPlant(id)) openFicha(id); },
-    water: function (id, btn) { if (findPlant(id)) quickWater(id, btn); }
+    waterSheet: function (id) { if (findPlant(id)) sheetRegister(id, { water: true }); }
   };
 
   var qp = /[?&]planta=([\w-]+)/.exec(location.search);
