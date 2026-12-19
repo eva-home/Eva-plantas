@@ -16,7 +16,7 @@
   function catOfRange(mn, mx) { return typeof catOf === "function" ? catOf(mn, mx) : "mod"; }
 
   // Foto de la especie desde Wikipedia (español, luego inglés; especie y luego género). Se guarda en el teléfono.
-  var LEAF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 5.5 4.5 11 6.2 16.5c.9 2.6 3 4.3 5.8 5.5 2.8-1.2 4.9-2.9 5.8-5.5C19.5 11 17.5 5.5 12 2z"/><path d="M12 5v17"/></svg>';
+  var LEAF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21c.5 -4.5 2.5 -8 7 -10"/><path d="M9 18c6.218 0 10.5 -3.288 11 -12v-2h-4.014c-9 0 -11.986 4 -12 9c0 1 0 3 2 5h3z"/></svg>';
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function fotoDe(name, cb) {
@@ -79,29 +79,142 @@
   guiaEls[guiaEls.length - 1].insertAdjacentElement("afterend", mis);
   mis.querySelectorAll(".pcard").forEach(function (a) { pintarFoto(a.querySelector(".pphoto"), a.getAttribute("data-sp")); });
 
-  // Barra inferior
+  // ---------- Inicio: saludo, resumen de hoy e instalación ----------
+  var DROP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.502 19.423c2.602 2.105 6.395 2.105 8.996 0c2.602 -2.105 3.262 -5.708 1.566 -8.546l-4.89 -7.26c-.42 -.625 -1.287 -.803 -1.936 -.397a1.376 1.376 0 0 0 -.41 .397l-4.893 7.26c-1.695 2.838 -1.035 6.441 1.567 8.546z"/></svg>';
+  var CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2"/><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>';
+  var enabled = !!(window.EvaAuth && EvaAuth.enabled);
+  var session = null, known = !enabled, named = null;
+  var home = document.createElement("section");
+  home.id = "evaHome"; home.className = "home"; home.setAttribute("aria-label", "Inicio");
+  var fecha = new Date().toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
+  home.innerHTML = '<div class="wrap">' +
+    '<header class="brand"><picture><source srcset="logo-eva-oscuro.png" media="(prefers-color-scheme: dark)"><img src="logo-eva.png" alt="EVA" width="190" height="62"></picture><span class="gold-rule" aria-hidden="true"></span></header>' +
+    '<h1 class="hi" id="evaHi">Hola</h1><p class="hi-date">' + h(fecha.charAt(0).toUpperCase() + fecha.slice(1)) + '</p>' +
+    '<div id="evaName"></div><div id="evaHero" aria-live="polite"></div><div id="evaDue"></div>' +
+    '<div id="evaInstallSlot"></div>' +
+    '<button class="quick-id" type="button" data-h="identify"><span class="qi-ic">' + CAM + '</span><span><b>Identificar planta con foto</b><i>Toma una foto y mira sus cuidados</i></span></button>' +
+    '</div>';
+  guiaEls[0].insertAdjacentElement("beforebegin", home);
+  var install = document.getElementById("installCard");
+  if (install) document.getElementById("evaInstallSlot").appendChild(install);
+
+  function hero(kicker, title, text, btn, act) {
+    return '<div class="hero"><span class="hero-ic" aria-hidden="true">' + DROP + '</span><p class="hero-k">' + kicker + '</p><p class="hero-t">' + title + '</p>' +
+      (text ? '<p class="hero-s">' + text + '</p>' : '') + (btn ? '<button class="hero-btn" type="button" data-h="' + act + '">' + btn + '</button>' : '') + '</div>';
+  }
+  var SKEL = '<div class="skel skel-hero" aria-label="Cargando"></div><div class="skel skel-row"></div>';
+  function userName() { var u = session && session.user; return named || (u && u.user_metadata && u.user_metadata.eva_nombre) || ""; }
+
+  function paintHome() {
+    var n = userName(), box = document.getElementById("evaHero"), list = document.getElementById("evaDue");
+    document.getElementById("evaHi").textContent = n ? "Hola, " + n : "Hola";
+    paintName();
+    list.innerHTML = "";
+    var s = window.EvaPlantas && EvaPlantas.summary ? EvaPlantas.summary() : null;
+    if (!known) { box.innerHTML = SKEL; return; }
+    if (!session) { 
+      // había una sesión guardada pero no se pudo comprobar (sin conexión): no pedir que entre de nuevo
+      var guardada = false; try { guardada = Object.keys(localStorage).some(function (k) { return /^sb-.+-auth-token$/.test(k); }); } catch (e) {}
+      if (guardada && !(window.EvaPlantas && EvaPlantas.summary())) { box.innerHTML = hero("PARA HOY", "No pude cargar tus plantas", "Revisa tu conexión.", "Ver Mis plantas", "mis"); return; }
+      box.innerHTML = hero("TU JARDÍN", "Cuida tus plantas con EVA", "Entra a tu cuenta para ver cuáles necesitan agua.", "Entrar o crear cuenta", "mis"); return; }
+    if (!s || s.error) { box.innerHTML = hero("PARA HOY", "No pude cargar tus plantas", "Revisa tu conexión.", "Ver Mis plantas", "mis"); return; }
+    if (!s.ready) { box.innerHTML = SKEL; return; }
+    if (!s.count) { box.innerHTML = hero("TU JARDÍN", "Tu jardín empieza aquí", "Agrega tu primera planta y EVA te dirá cuándo revisarla.", "Agregar mi primera planta", "add"); return; }
+    var k = s.due.length;
+    if (!k) { box.innerHTML = hero("PARA HOY", "Todo en orden", s.next ? "Próxima revisión: " + h(s.next) : "", "Ver mis plantas", "mis"); return; }
+    var water = s.due.every(function (p) { return p.water; });
+    var title = k === 1 ? (water ? "1 planta necesita agua hoy" : "Conviene revisar 1 planta hoy") : (water ? k + " plantas necesitan agua hoy" : "Conviene revisar " + k + " plantas hoy");
+    box.innerHTML = hero("PARA HOY", title, "", "Ver mis plantas", "mis");
+    list.innerHTML = s.due.slice(0, 4).map(function (p, i) {
+      return '<div class="due-row" style="--i:' + i + '"><button class="due-open" type="button" data-h="open" data-id="' + h(p.id) + '"><span class="pphoto" data-sp="' + h(p.species) + '">' + LEAF + '</span>' +
+        '<span class="due-tx"><b>' + h(p.name) + '</b><i>' + h(p.sub) + '</i></span></button>' +
+        '<button class="due-water" type="button" data-h="water" data-id="' + h(p.id) + '" aria-label="Registrar riego ahora de ' + h(p.name) + '">' + DROP + '<span>Regar</span></button></div>';
+    }).join("");
+    list.querySelectorAll(".pphoto").forEach(function (el, i) {
+      var p = s.due[i];
+      if (p.photo) { var im = new Image(); im.alt = ""; im.onload = function () { el.appendChild(im); el.classList.add("has"); im.classList.add("on"); }; im.src = p.photo; }
+      else pintarFoto(el, p.species);
+    });
+  }
+
+  // El nombre se guarda en el perfil de la cuenta (no cambia las tablas)
+  var nameAsked = false;
+  function paintName() {
+    var box = document.getElementById("evaName");
+    if (!session || userName() || lsGet("eva-sin-nombre")) { box.innerHTML = ""; nameAsked = false; return; }
+    if (nameAsked) return; // no borrar lo que la persona está escribiendo
+    nameAsked = true;
+    box.innerHTML = '<form class="name-card" novalidate><label class="auth-l">¿Cómo te llamas?<input class="auth-i" name="nom" maxlength="30" autocomplete="given-name" placeholder="Tu nombre"></label>' +
+      '<p class="auth-msg" role="status"></p><div class="name-acts"><button class="name-ok" type="submit">Guardar</button><button class="id-alt" type="button" data-h="noname">Ahora no</button></div></form>';
+    var f = box.querySelector("form");
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var v = f.nom.value.trim(); if (!v) return;
+      var b = f.querySelector(".name-ok"), msg = f.querySelector(".auth-msg"); b.disabled = true;
+      EvaAuth.client().then(function (c) { return c.auth.updateUser({ data: { eva_nombre: v } }); }).then(function (r) {
+        if (r.error) throw r.error;
+        named = v; paintHome();
+      }).catch(function () { b.disabled = false; msg.className = "auth-msg err"; msg.textContent = "No pude guardar tu nombre. Inténtalo de nuevo."; });
+    });
+  }
+
+  home.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-h]"); if (!b) return;
+    var k = b.getAttribute("data-h"), id = b.getAttribute("data-id");
+    if (k === "mis") ir("mis");
+    else if (k === "add") { ir("mis"); EvaPlantas.openAdd(); }
+    else if (k === "open") { ir("mis"); EvaPlantas.open(id); }
+    else if (k === "water") EvaPlantas.water(id, b);
+    else if (k === "noname") { lsSet("eva-sin-nombre", "1"); paintName(); }
+    else if (k === "identify") { ir("guia"); var c = document.getElementById("identCard"); if (c) c.scrollIntoView({ block: "start" }); }
+  });
+  window.addEventListener("eva:session", function (e) {
+    var s = e.detail && e.detail.session;
+    if (!s || !session || s.user.id !== session.user.id) { named = null; nameAsked = false; }
+    session = s; known = true; paintHome();
+  });
+  window.addEventListener("eva:plantas", paintHome);
+
+  // ---------- barra inferior flotante y cambio de vista ----------
   var bar = document.createElement("nav");
   bar.className = "eva-tabbar"; bar.setAttribute("aria-label", "Secciones de EVA");
+  function tab(v, label, d) { return '<button class="eva-tab" type="button" data-v="' + v + '" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg><span>' + label + '</span></button>'; }
   bar.innerHTML =
-    '<button class="eva-tab" type="button" data-v="guia" role="tab" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V5.5M9 8h6"/></svg><span>Guía</span></button>' +
-    '<button class="eva-tab" type="button" data-v="mis" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9"/><path d="M12 12c0-4 2.6-6.5 7-6.5 0 4-2.6 6.5-7 6.5z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/><path d="M7 21h10"/></svg><span>Mis plantas</span></button>';
+    tab("inicio", "Inicio", '<path d="M5 12h-2l9 -9l9 9h-2"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M10 12h4v4h-4z"/>') +
+    tab("mis", "Mis plantas", '<path d="M2 9a10 10 0 1 0 20 0"/><path d="M12 19a10 10 0 0 1 10 -10"/><path d="M2 9a10 10 0 0 1 10 10"/><path d="M12 4a9.7 9.7 0 0 1 2.99 7.5"/><path d="M9.01 11.5a9.7 9.7 0 0 1 2.99 -7.5"/>') +
+    tab("guia", "Guía", '<path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12z"/><path d="M19 16h-12a2 2 0 0 0 -2 2"/><path d="M9 8h6"/>');
   document.body.appendChild(bar);
   document.body.classList.add("eva-tabs");
 
-  var guiaY = 0, actual = "guia", authMounted = false;
+  var ys = {}, actual = null, ORDEN = { inicio: 0, mis: 1, guia: 2 }, animT = null;
   function ir(v, fromHash) {
-    if (v === "mis" && !authMounted && window.EvaAuth && EvaAuth.enabled) { authMounted = true; EvaAuth.mount(document.getElementById("evaAuth")); }
     if (v === actual) return;
-    if (actual === "guia") guiaY = window.pageYOffset || 0;
+    var prev = actual;
+    if (prev) ys[prev] = window.pageYOffset || 0;
     actual = v;
     guiaEls.forEach(function (e) { e.hidden = v !== "guia"; });
-    mis.hidden = v !== "mis";
+    mis.hidden = v !== "mis"; home.hidden = v !== "inicio";
+    document.body.setAttribute("data-view", v);
     bar.querySelectorAll(".eva-tab").forEach(function (b) { b.setAttribute("aria-selected", b.getAttribute("data-v") === v ? "true" : "false"); });
-    window.scrollTo(0, v === "guia" ? guiaY : 0);
-    if (!fromHash) { try { history.replaceState(null, "", v === "mis" ? "#mis-plantas" : location.pathname + location.search); } catch (e) {} }
+    window.scrollTo(0, ys[v] || 0);
+    if (prev) {
+      clearTimeout(animT);
+      document.body.classList.remove("go-left", "go-right"); void document.body.offsetWidth;
+      document.body.classList.add(ORDEN[v] > ORDEN[prev] ? "go-left" : "go-right");
+      animT = setTimeout(function () { document.body.classList.remove("go-left", "go-right"); }, 700);
+    }
+    if (!fromHash) { try { history.replaceState(null, "", v === "mis" ? "#mis-plantas" : (v === "guia" ? "#guia" : location.pathname + location.search)); } catch (e) {} }
   }
   bar.addEventListener("click", function (e) { var b = e.target.closest(".eva-tab"); if (b) ir(b.getAttribute("data-v")); });
-  window.addEventListener("hashchange", function () { if (location.hash === "#mis-plantas") ir("mis", true); });
+  window.addEventListener("hashchange", function () { if (location.hash === "#mis-plantas") ir("mis", true); else if (location.hash === "#guia") ir("guia", true); });
+  // La cuenta se revisa al abrir, para saludar y resumir el día en Inicio
+  if (enabled) {
+    EvaAuth.mount(document.getElementById("evaAuth"));
+    setTimeout(function () { if (!known) { known = true; paintHome(); } }, 6000);
+  }
   // Los enlaces del correo (confirmar cuenta, recuperar contraseña) abren directo "Mis plantas"
   if (location.hash === "#mis-plantas" || (window.EvaAuth && EvaAuth.hasLink)) ir("mis", true);
+  else if (location.hash === "#guia") ir("guia", true);
+  else ir("inicio", true);
+  paintHome();
 })();
