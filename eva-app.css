@@ -359,12 +359,6 @@ body.eva-tabs { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); 
 .gc-acts .g-quick, .g-measure { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 48px; margin: 0; padding: 0 12px; font: inherit; font-weight: 600; font-size: 0.92rem; border-radius: 17px; cursor: pointer; }
 .gc-acts .g-quick { color: #fff; background: linear-gradient(180deg, #56794a, #35502f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 10px 16px -10px rgba(40, 66, 35, 0.75); }
 .g-measure { color: var(--accent); border: 1px solid var(--edge); border-top-color: var(--hl); background: linear-gradient(180deg, var(--c1), var(--c2)); box-shadow: var(--sh); }
-.meter-ring { --k: var(--muted); position: relative; flex: none; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--k) calc(var(--v) * 1%), var(--track) 0); }
-.meter-ring::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--c1); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.14); }
-.meter-ring b { position: relative; font-size: 1.02rem; line-height: 1; font-variant-numeric: tabular-nums; }
-.meter-ring b small { font-size: 0.6rem; }
-.meter-ring i { position: absolute; bottom: 13px; font-style: normal; font-size: 0.55rem; color: var(--muted); }
-.meter-ring.seco { --k: var(--seco-bar); } .meter-ring.mod { --k: var(--mod-bar); } .meter-ring.hum { --k: var(--hum-bar); }
 .g-add { margin-bottom: 16px; }
 .g-sum { padding: 14px 18px; border-color: var(--gold); }
 .g-sum.due { background: color-mix(in srgb, var(--seco-bar) 14%, var(--c1)); }
@@ -497,8 +491,43 @@ body .pcard { padding: 14px; }
 .id-err { padding: 6px 8px 4px; text-align: center; }
 .warn-ic { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%; background: var(--seco-bg); color: var(--seco-fg); }
 .warn-ic svg { width: 26px; height: 26px; }
-.warn-ic svg, .nosens svg, .no-ring svg { stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.warn-ic svg, .nosens svg { stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .nosens { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 12px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 16px; font-size: 0.88rem; line-height: 1.45; background: color-mix(in srgb, var(--gold) 12%, transparent); }
 .nosens svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--gold); }
-.no-ring { flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; color: var(--hum-fg); background: var(--hum-bg); }
-.no-ring svg { width: 28px; height: 28px; }
+
+/* ---------- Barra de humedad con la zona ideal (tarjeta y ficha) ---------- */
+:root { --hb-z: #7fae71; --hb-seco: #b57a2b; --hb-mod: #3a5733; --hb-hum: #3f74a6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hb-z: #5f8f55; --hb-seco: #e2b878; --hb-mod: #c9e8bf; --hb-hum: #8dbbe6; } }
+:root[data-theme="dark"] { --hb-z: #5f8f55; --hb-seco: #e2b878; --hb-mod: #c9e8bf; --hb-hum: #8dbbe6; }
+.hb { margin-top: 13px; font-variant-numeric: tabular-nums; }
+.hb-r { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hb-v { font-weight: 700; font-size: 1.12rem; line-height: 1.2; }
+.hb-v small { margin-left: 5px; font-weight: 500; font-size: 0.76rem; color: var(--muted); }
+.hb-v.none { font-weight: 500; font-size: 0.88rem; color: var(--muted); }
+.hb-id { flex: none; padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 0.82rem; white-space: nowrap; background: var(--mod-bg); color: var(--mod-fg); }
+.hb-g { font-size: 0.82rem; color: var(--muted); }
+.g-measure svg { flex: none; width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.gc-acts > :only-child { grid-column: 1 / -1; }
+.hb-b { position: relative; height: 8px; margin: 12px 9px 4px; }
+.hb-b::before { content: ""; position: absolute; inset: 0 -9px; border-radius: 9px; background: var(--track); }
+.hb-z { position: absolute; top: 0; bottom: 0; border-radius: 9px; background: var(--hb-z); transform-origin: 0 50%; }
+.hb-m { --k: var(--muted); position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--c1); background: var(--k); box-shadow: 0 0 0 1.5px var(--k); }
+.hb-m.hb-e { border: 4px solid var(--k); background: var(--c1); box-shadow: 0 0 0 2px var(--c1); }
+.hb-m.seco { --k: var(--hb-seco); } .hb-m.mod { --k: var(--hb-mod); } .hb-m.hum { --k: var(--hb-hum); }
+.hb-no { display: flex; align-items: center; gap: 7px; margin: 12px 0 0; font-size: 0.86rem; color: var(--muted); }
+.hb-no svg { flex: none; width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linejoin: round; }
+.gc-body .pmeta { margin: 10px 0 0; }
+.hb.big { margin: 16px 0 14px; }
+.big .hb-v { font-size: 2rem; } .big .hb-v small { font-size: 0.84rem; } .big .hb-v.none { font-size: 1rem; }
+.big .hb-id { padding: 6px 12px; font-size: 0.88rem; }
+.big .hb-b { height: 14px; margin: 16px 12px 0; }
+.big .hb-b::before { inset: 0 -12px; }
+.big .hb-m { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+.hb-t { position: relative; height: 18px; margin: 9px 12px 0; font-size: 0.76rem; color: var(--muted); }
+.hb-t > * { position: absolute; transform: translateX(-50%); }
+.hb-t .a { left: -12px; transform: none; } .hb-t .z { right: -12px; transform: none; }
+.hb-t b { font-size: 0.84rem; font-weight: 700; color: var(--mod-fg); }
+.enter .hb-z, .go-left .hb-z, .go-right .hb-z { animation: hbZona 0.6s ease-out backwards; }
+.enter .hb-m, .go-left .hb-m, .go-right .hb-m { animation: hbMarca 0.6s ease-out backwards; }
+@keyframes hbZona { from { transform: scaleX(0); } }
+@keyframes hbMarca { from { left: 0; opacity: 0; } }
