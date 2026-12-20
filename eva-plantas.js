@@ -27,7 +27,10 @@
   }
   function catOfP(p) { return typeof catOf === "function" ? catOf(p[2], p[3]) : "mod"; }
   function findPlant(id) { for (var i = 0; i < plants.length; i++) if (plants[i].id === id) return plants[i]; return null; }
-  function spOf(p) { return plantOf(p.species) || [p.species, "", 30, 60, "", "", "", "", "", "", "", ""]; }
+  function spOf(p) { return plantOf(p.species) || [p.species, "", 30, 60, "Rango general: esta especie no está en el catálogo de EVA.", "El rango no es específico de ella. Averigua sus cuidados antes de cambiar el riego.", "", "", "", "", "", ""]; }
+  // Plantas solo con ficha de cuidados: el sensor no es confiable para ellas (rango null en PLANTS)
+  function sinSensor(sp) { return sp[2] == null; }
+  function notaHTML(sp) { return sinSensor(sp) ? '<p class="nosens">' + GAUGE + '<span>' + E((DATA[sp[0]] || {}).nota || "El sensor no es confiable para esta planta. Guíate por la ficha de cuidados.") + '</span></p>' : ""; }
   function pct(x) { return (Math.round(x * 10) / 10).toString().replace(".", ","); }
 
   // ---------- fechas ----------
@@ -61,11 +64,12 @@
   // ---------- estimación (etapa 4) ----------
   function estOf(p) {
     if (!window.evaEstimate) return null;
-    var sp = spOf(p), d = DATA[p.species] || {};
+    var sp = spOf(p), d = DATA[p.species] || {}; if (sinSensor(sp)) return null;
     try { return window.evaEstimate({ range: [sp[2], sp[3]], dry: d.dry || [1.5, 2.5, 4], reads: reads[p.id] || [], waters: waters[p.id] || [] }); } catch (e) { return null; }
   }
   // Urgencia para ordenar la lista: 0 regar · 1 revisar hoy · 2 sin datos · 3 en rango · 4 muy húmeda
   function urgOf(p) {
+    if (sinSensor(spOf(p))) return { rank: 3, t: "none", l: "Solo cuidados", es: null, at: Infinity, sin: true };
     var sp = spOf(p), r = lastR(p.id), w = lastW(p.id), st = statusOf(sp, r, w), es = estOf(p), u;
     var due = es && es.checkAt && dayDiff(es.checkAt) <= 0;
     if (st.t === "low") u = { rank: 0, t: "low", l: "Conviene regar" };
@@ -344,12 +348,14 @@
   }
   // Porcentaje para el anillo: la estimación si existe; si no, la última medición
   function ringOf(p, u) {
+    if (u.sin) return { v: null, est: false, tone: "none", sin: true, txt: "Guíate por su ficha de cuidados" };
     var r = lastR(p.id), es = u.es, v = null, est = false;
     if (es && es.state !== "none") { v = Math.round(es.est); est = true; } else if (r) v = Math.round(+r.moisture);
     var tone = { low: "seco", ok: "mod", high: "hum", wet: "hum" }[u.t] || "none";
     return { v: v, est: est, tone: tone, txt: v == null ? "Sin mediciones" : "Humedad " + (est ? "estimada " : "") + v + " %" };
   }
   function ringHTML(x) {
+    if (x.sin) return '<span class="no-ring" aria-hidden="true">' + DROP + '</span>';
     return '<span class="meter-ring ' + x.tone + '" style="--v:' + (x.v == null ? 0 : Math.max(0, Math.min(100, x.v))) + '" role="img" aria-label="' + x.txt + '"><b>' + (x.v == null ? "–" : x.v + "<small>%</small>") + '</b>' + (x.est ? '<i>est.</i>' : '') + '</span>';
   }
 
@@ -412,9 +418,9 @@
     return '<article class="g-card gc ' + c + '" style="--i:' + Math.min(i, 8) + '" role="button" tabindex="0" data-id="' + E(p.id) + '">' +
       '<div class="gc-ph"><div class="pphoto" ' + (p.photo_path ? 'data-path="' + E(p.photo_path) + '" data-alt="' + E(name) + '"' : 'data-ref="' + E(p.species) + '"') + '>' + LEAF + '</div><span class="gchip ' + u.t + '">' + E(u.l) + '</span></div>' +
       '<div class="gc-body"><div class="gc-top"><div class="gc-name"><h3>' + E(name) + '</h3><p class="psci">' + E(p.nickname ? p.species : ((DATA[p.species] || {}).sci || "")) + '</p>' +
-      (u.es && u.es.checkAt ? '<p class="pmeta">Próxima revisión: <b>' + E(nextText(u.es)) + '</b></p>' : '') + '</div>' + ringHTML(x) + '</div>' +
+      (u.es && u.es.checkAt ? '<p class="pmeta">Próxima revisión: <b>' + E(nextText(u.es)) + '</b></p>' : '') + (u.sin ? '<p class="pmeta">' + (lastW(p.id) ? 'Último riego: <b>' + E(ago(lastW(p.id).watered_at)) + '</b>' : 'Sin riegos registrados') + '</p>' : '') + '</div>' + ringHTML(x) + '</div>' +
       '<div class="gc-acts"><button class="g-quick" type="button" data-a="qwater" data-id="' + E(p.id) + '" aria-label="Registrar riego ahora de ' + E(name) + '">' + DROP + '<span>Regar</span></button>' +
-      '<button class="g-measure" type="button" data-a="qmeasure" data-id="' + E(p.id) + '" aria-label="Medir ' + E(name) + '">' + GAUGE + '<span>Medir</span></button></div></div></article>';
+      (u.sin ? '' : '<button class="g-measure" type="button" data-a="qmeasure" data-id="' + E(p.id) + '" aria-label="Medir ' + E(name) + '">' + GAUGE + '<span>Medir</span></button>') + '</div></div></article>';
   }
 
   function renderFicha() {
@@ -423,6 +429,7 @@
     var facts = ""; for (var i = 0; i < LABELS.length; i++) if (sp[6 + i]) facts += "<dt>" + LABELS[i] + "</dt><dd>" + E(sp[6 + i]) + "</dd>";
     var mk = r ? '<b class="mk" style="left:' + Math.max(0, Math.min(100, +r.moisture)) + '%" title="Última medición"></b>' : "";
     var rs = reads[p.id] || [], ws = waters[p.id] || [], nAll = rs.length + ws.length;
+    if (u.sin && !("info" in (secs[curId] || {}))) secSet("info", true); // aquí los cuidados son lo principal: parten abiertos
     function sec(k, title, sub, body) {
       return '<details class="more fi-sec" data-sec="' + k + '"' + (secOpen(k) ? " open" : "") + '><summary><span class="sec-t">' + title + '</span>' +
         (sub ? '<span class="sec-s">' + sub + '</span>' : '') + '</summary><div class="panel">' + body + '</div></details>';
@@ -438,17 +445,17 @@
         ? '<div class="pphoto fi-photo" role="button" tabindex="0" data-a="zoom" aria-label="Ver la foto de ' + E(name) + ' en grande" data-path="' + E(p.photo_path) + '" data-alt="' + E(name) + '">' + LEAF + '</div>'
         : '<div class="pphoto fi-photo empty" data-ref="' + E(p.species) + '">' + LEAF + '</div><span class="ref-tag">Foto de referencia</span>') +
       '<button class="ph-btn" type="button" data-a="photo">' + CAM + '<span>' + (p.photo_path ? "Cambiar foto" : "Añadir foto") + '</span></button></div>' +
-      '<div class="fi-head"><div class="fi-names"><h2 class="fi-t">' + E(name) + '</h2><p class="psci">' + E(p.nickname ? p.species + " · " : "") + E(d.sci || "") + '</p>' +
+      '<div class="fi-head"><div class="fi-names"><h2 class="fi-t">' + E(name) + '</h2><p class="psci">' + E((p.nickname ? [p.species] : []).concat(d.sci || []).join(" · ")) + '</p>' +
       '<div class="prow"><span class="gchip ' + u.t + '">' + E(u.l) + '</span></div></div>' + ringHTML(ringOf(p, u)) + '</div>' +
-      estLine(es) + estWhy(es) +
+      (u.sin ? notaHTML(sp) : estLine(es) + estWhy(es)) +
       '<div class="fi-acts"><button class="inst-btn" type="button" data-a="fwater">' + DROP + '<span>Regar</span></button>' +
-      '<button class="btn2" type="button" data-a="register">' + GAUGE + '<span>Medir</span></button></div>' +
+      '<button class="btn2" type="button" data-a="register">' + (u.sin ? PLUS + '<span>Con nota</span>' : GAUGE + '<span>Medir</span>') + '</button></div>' +
       '<div class="fi-secs">' +
-      sec("graf", "Gráfico de humedad", grafSub, graf) +
+      (u.sin ? '' : sec("graf", "Gráfico de humedad", grafSub, graf)) +
       sec("hist", "Historial", nAll ? nAll + (nAll === 1 ? " registro" : " registros") : "Sin registros", histHTML(sp, rs, ws)) +
-      sec("info", "Información y cuidados", "Rango ideal, luz, riego y más",
-        '<div class="prow"><span class="rng">' + sp[2] + "–" + sp[3] + '% ideal</span></div>' +
-        '<div class="meter" role="img" aria-label="Rango ideal ' + sp[2] + " a " + sp[3] + ' por ciento' + (r ? ', última medición ' + pct(r.moisture) + ' por ciento' : '') + '"><i style="left:' + sp[2] + "%;width:" + (sp[3] - sp[2]) + '%"></i>' + mk + '</div>' +
+      sec("info", "Información y cuidados", u.sin ? "Luz, riego y más" : (DATA[p.species] ? "Rango ideal, luz, riego y más" : "Rango general"),
+        (u.sin ? '' : '<div class="prow"><span class="rng">' + sp[2] + "–" + sp[3] + '% ideal</span></div>' +
+        '<div class="meter" role="img" aria-label="Rango ideal ' + sp[2] + " a " + sp[3] + ' por ciento' + (r ? ', última medición ' + pct(r.moisture) + ' por ciento' : '') + '"><i style="left:' + sp[2] + "%;width:" + (sp[3] - sp[2]) + '%"></i>' + mk + '</div>') +
         '<p class="tip">' + E(sp[4]) + '</p><p class="desc">' + E(sp[5]) + '</p><dl class="facts">' + facts + '</dl>') +
       '</div>' +
       '<div class="g-foot"><button class="id-alt" type="button" data-a="rename">Cambiar nombre</button><button class="id-alt g-del" type="button" data-a="delete">Eliminar planta</button></div>' +
@@ -519,29 +526,209 @@
   function msgIn(box, m) { var p = box.querySelector(".auth-msg"); if (p) { p.className = "auth-msg err"; p.textContent = m; } }
   function lock(btn, on) { if (btn) { btn.disabled = on; btn.style.opacity = on ? "0.6" : ""; } }
 
+  // ---------- agregar planta: por nombre o con foto ----------
+  var SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0"/><path d="M21 21l-6 -6"/></svg>';
+  var WARN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4"/><path d="M10.363 3.591l-8.106 13.534a1.914 1.914 0 0 0 1.636 2.871h16.214a1.914 1.914 0 0 0 1.636 -2.87l-8.106 -13.536a1.914 1.914 0 0 0 -3.274 0z"/><path d="M12 16h.01"/></svg>';
+  function rangoHTML(p) { return '<span class="rng">' + (sinSensor(p) ? "Solo cuidados" : p[2] + "–" + p[3] + "%") + "</span>"; }
+  function head(title) {
+    return '<div class="sh-h"><button class="g-back" type="button" data-x="back" aria-label="Volver">' + BACK + '</button><h2 class="sh-t">' + title + "</h2></div>";
+  }
+  function on(box, x, fn) { box.querySelectorAll('[data-x="' + x + '"]').forEach(function (b) { b.addEventListener("click", fn); }); }
+
   function sheetAdd() {
-    var box = openSheet('<h2 class="sh-t">Agregar planta</h2><p class="auth-s" style="margin-bottom:10px">Busca en el catálogo de EVA.</p>' +
-      '<input class="auth-i" id="gq" type="search" placeholder="Por ejemplo: monstera" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Buscar planta"><ul class="g-pick" id="gpick"></ul>');
-    var q = box.querySelector("#gq"), ul = box.querySelector("#gpick"), PL = window.PLANTS || [];
-    function paint() {
-      var terms = N(q.value).split(/\s+/).filter(Boolean), out = [];
-      for (var i = 0; i < PL.length && out.length < 60; i++) {
-        var hay = N(PL[i][0] + " " + ((DATA[PL[i][0]] || {}).sci || ""));
-        if (terms.every(function (t) { return hay.indexOf(t) !== -1; })) out.push(i);
+    var box = openSheet('<h2 class="sh-t">Agregar planta</h2><p class="auth-s sh-s">¿Cómo quieres encontrarla?</p>' +
+      '<button class="way" type="button" data-x="text"><span class="way-ic">' + SEARCH + '</span><span><b>Buscar por nombre</b><small>Nombre común o científico</small></span></button>' +
+      '<button class="way gold" type="button" data-x="photo"><span class="way-ic">' + CAM + '</span><span><b>Identificar con foto</b><small>Saca una foto o elígela de tu galería</small></span></button>');
+    on(box, "text", function () { sheetSearch(); });
+    on(box, "photo", idPick);
+  }
+  function idPick() { pickPhoto(sheetIdentify); }
+
+  // Buscador: nombre, otros nombres y nombre científico, sin importar tildes. Si nada calza, busca parecidos (errores de tipeo).
+  var idx = null;
+  function words(s) { return N(s).split(/[^a-z0-9]+/).filter(Boolean); }
+  function index() {
+    if (!idx) idx = (window.PLANTS || []).map(function (p) {
+      var d = DATA[p[0]] || {};
+      var f = [{ k: 0, t: p[0] }].concat((d.sin || []).map(function (s) { return { k: 1, t: s }; }), d.sci ? [{ k: 2, t: d.sci }] : []);
+      f.forEach(function (x) { x.w = words(x.t); });
+      return { p: p, full: words(p[0]).join(" "), f: f };
+    });
+    return idx;
+  }
+  // Distancia entre palabras: letra de más, de menos, cambiada o dos letras invertidas
+  function dist(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) {
+      d[i] = [i];
+      for (j = 1; j <= b.length; j++) {
+        if (!i) { d[i][j] = j; continue; }
+        d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
       }
-      ul.innerHTML = out.length ? out.map(function (i) {
-        var p = PL[i], c = catOfP(p);
-        return '<li class="c-' + c + '"><button type="button" data-i="' + i + '"><span class="nm"><b>' + E(p[0]) + '</b><i>' + E((DATA[p[0]] || {}).sci || "") + '</i></span><span class="rng">' + p[2] + "–" + p[3] + '%</span></button></li>';
-      }).join("") : '<li class="auth-s" style="padding:14px 2px">No encontré esa planta en el catálogo.</li>';
     }
-    q.addEventListener("input", paint); paint();
-    ul.addEventListener("click", function (e) { var b = e.target.closest("button[data-i]"); if (b) sheetAddName(PL[+b.getAttribute("data-i")]); });
+    return d[a.length][b.length];
+  }
+  function score(it, terms, fuzzy) {
+    var sum = 0, hint = it.p[0];
+    for (var i = 0; i < terms.length; i++) {
+      var t = terms[i], best = 99, bh = hint;
+      it.f.forEach(function (x) {
+        x.w.forEach(function (w) {
+          var s = 99;
+          if (!fuzzy) s = w === t ? 0 : (w.indexOf(t) === 0 ? 1 : (t.length > 2 && w.indexOf(t) > 0 ? 3 : 99));
+          else if (t.length > 3) {
+            var max = t.length > 6 ? 2 : 1, e = Math.min(dist(t, w), w.length > t.length ? dist(t, w.slice(0, t.length)) + 0.5 : 99);
+            if (e <= max + 0.5) s = e * 4;
+          } else if (w.indexOf(t) === 0) s = 1;
+          s += x.k * 0.4;
+          if (s < best) { best = s; bh = x.t; }
+        });
+      });
+      if (best > 90) return null;
+      sum += best; hint = bh;
+    }
+    return { p: it.p, s: sum + (it.full === terms.join(" ") ? -2 : 0), hint: hint };
+  }
+  function buscar(q) {
+    var terms = words(q);
+    if (!terms.length) return { list: index().map(function (x) { return { p: x.p }; }), fuzzy: false };
+    function run(fz) {
+      return index().map(function (x) { return score(x, terms, fz); }).filter(Boolean)
+        .sort(function (a, b) { return a.s - b.s || a.p[0].length - b.p[0].length; });
+    }
+    var r = run(false); if (r.length) return { list: r, fuzzy: false };
+    r = run(true); return { list: r.slice(0, 8), fuzzy: r.length > 0 };
+  }
+
+  function sheetSearch(q0) {
+    var PL = window.PLANTS || [];
+    var box = openSheet(head("Buscar por nombre") +
+      '<input class="auth-i" id="gq" type="search" placeholder="Por ejemplo: monstera" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Buscar planta por nombre">' +
+      '<p class="sh-n" id="gnote" role="status" aria-live="polite"></p><ul class="g-pick" id="gpick"></ul>' +
+      '<button class="id-alt" type="button" data-x="photo">No la encuentro: probar con foto</button>');
+    var q = box.querySelector("#gq"), ul = box.querySelector("#gpick"), nt = box.querySelector("#gnote");
+    // Las fotos se piden solo cuando la fila se ve, para no bajar cientos de imágenes
+    var io = window.IntersectionObserver ? new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); fotos(e.target); } });
+    }, { root: ul }) : null;
+    function paint() {
+      var r = buscar(q.value), out = r.list.slice(0, 60);
+      nt.innerHTML = r.fuzzy ? "¿Quisiste decir <b>“" + E(r.list[0].hint) + "”</b>?" : (q.value.trim() ? "" : PL.length + " plantas en el catálogo");
+      ul.innerHTML = out.length ? out.map(function (x) {
+        var p = x.p, sci = (DATA[p[0]] || {}).sci || "", alt = x.hint && x.hint !== p[0] && x.hint !== sci ? "También: " + x.hint : "";
+        return '<li class="c-' + catOfP(p) + '"><button type="button" data-i="' + PL.indexOf(p) + '"><span class="pphoto th" data-ref="' + E(p[0]) + '">' + LEAF + '</span>' +
+          '<span class="nm"><b>' + E(p[0]) + "</b><i>" + E(sci) + "</i>" + (alt ? "<small>" + E(alt) + "</small>" : "") + "</span>" + rangoHTML(p) + "</button></li>";
+      }).join("") : '<li class="g-none"><b>No encontré esa planta</b><span>Prueba con otro nombre o identifícala con una foto.</span></li>';
+      ul.scrollTop = 0;
+      if (io) { io.disconnect(); ul.querySelectorAll("li").forEach(function (li) { io.observe(li); }); }
+    }
+    q.value = q0 || ""; q.addEventListener("input", paint); paint();
+    if (window.matchMedia && matchMedia("(pointer: fine)").matches) q.focus();
+    on(box, "back", sheetAdd); on(box, "photo", idPick);
+    ul.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-i]"), v = q.value;
+      if (b) sheetAddName(PL[+b.getAttribute("data-i")], null, function () { sheetSearch(v); });
+    });
+  }
+
+  // Foto -> función de Supabase (ahí vive la clave de Pl@ntNet) -> opciones para confirmar
+  var ID_ERR = {
+    sesion: ["Tu sesión se cerró", "Vuelve a entrar a tu cuenta para identificar plantas con foto."],
+    foto: ["No pude leer esa foto", "Prueba con otra imagen."],
+    limite_persona: ["Llegaste al máximo de hoy", "Son 10 fotos por persona al día. Mientras tanto puedes buscarla por nombre."],
+    limite_total: ["Se acabaron las fotos de hoy", "EVA llegó a su límite diario de identificaciones. Prueba mañana o búscala por nombre."],
+    nada: ["No reconocí la planta", "Prueba más cerca de una hoja o flor, con buena luz y sin otras plantas detrás."],
+    red: ["No hay conexión", "Revisa tu internet e inténtalo de nuevo con la misma foto."],
+    lento: ["Está tardando demasiado", "Inténtalo de nuevo en un momento."],
+    servicio: ["No pude identificarla ahora", "El servicio no respondió. Inténtalo de nuevo o búscala por nombre."]
+  };
+  function idAsk(blob, signal) {
+    var CFG = window.EVA_CONFIG || {};
+    return getClient().then(function (c) { return c.auth.getSession(); }).then(function (r) {
+      var t = r.data && r.data.session && r.data.session.access_token; if (!t) throw { k: "sesion" };
+      var fd = new FormData(); fd.append("images", blob, "planta.jpg");
+      return fetch(CFG.supabaseUrl + "/functions/v1/eva-identificar", { method: "POST", headers: { Authorization: "Bearer " + t, apikey: CFG.supabaseAnonKey }, body: fd, signal: signal })
+        .catch(function () { throw { k: "red" }; });
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (d) {
+        if (!res.ok) throw { k: ID_ERR[d.error] ? d.error : (res.status === 401 ? "sesion" : "servicio") };
+        if (!d.results || !d.results.length) throw { k: "nada" };
+        return d;
+      });
+    });
+  }
+  function photoTop(url) { return '<div class="pphoto sh-photo has"><img class="on" alt="Tu foto" src="' + url + '"></div>'; }
+  function sheetIdentify(blob) {
+    var url = URL.createObjectURL(blob), ctl = window.AbortController ? new AbortController() : null, over = false;
+    var row = '<li class="sk-row"><span class="skel sk-th"></span><span class="sk-tx"><span class="skel"></span><span class="skel"></span></span></li>';
+    var box = openSheet(photoTop(url) + '<div class="id-wait" role="status"><h2 class="sh-t">Identificando tu planta…</h2><p class="auth-s sh-s">Suele tardar unos segundos</p></div>' +
+      '<ul class="g-pick" aria-hidden="true">' + row + row + row + '</ul><button class="id-alt" type="button" data-x="cancel">Cancelar</button>');
+    // Termina una sola vez: con respuesta, con error, por tiempo o porque la persona canceló o cerró la hoja
+    function end(fn) { if (over) return; over = true; clearTimeout(tm); if (box.isConnected) fn(); }
+    var tm = setTimeout(function () { end(function () { idError("lento", blob, url); }); if (ctl) ctl.abort(); }, 35000);
+    on(box, "cancel", function () { end(sheetAdd); if (ctl) ctl.abort(); });
+    idAsk(blob, ctl ? ctl.signal : undefined).then(function (d) { end(function () { sheetChoose(d, blob, url); }); })
+      .catch(function (e) { end(function () { idError(e && ID_ERR[e.k] ? e.k : "servicio", blob, url); }); });
+  }
+  function idError(k, blob, url) {
+    var m = ID_ERR[k], again = k === "red" || k === "lento" || k === "servicio", byName = k.indexOf("limite") === 0;
+    var main = k === "sesion" ? ["close", "ENTENDIDO"] : (byName ? ["text", "BUSCAR POR NOMBRE"] : (again ? ["again", "REINTENTAR"] : ["photo", "PROBAR OTRA FOTO"]));
+    var box = openSheet(photoTop(url) + '<div class="id-err" role="alert"><span class="warn-ic">' + WARN + '</span><h2 class="sh-t">' + m[0] + '</h2><p class="auth-s">' + m[1] + "</p></div>" +
+      '<button class="inst-btn" type="button" data-x="' + main[0] + '"><span>' + main[1] + "</span></button>" +
+      (k !== "sesion" && !byName ? '<button class="id-alt" type="button" data-x="text">Buscar por nombre</button>' : ""));
+    on(box, "close", closeSheet); on(box, "again", function () { sheetIdentify(blob); }); on(box, "photo", idPick); on(box, "text", function () { sheetSearch(); });
+  }
+  function sheetChoose(d, blob, url) {
+    var seen = {}, opts = [];
+    d.results.forEach(function (r) {
+      var sp = r.species || {}, i = window.evaMatchPlant ? window.evaMatchPlant(sp) : -1, p = i > -1 ? window.PLANTS[i] : null;
+      var sci = sp.scientificNameWithoutAuthor || "", name = p ? p[0] : ((sp.commonNames || [])[0] || sci), s = Math.round((r.score || 0) * 100);
+      if (!sci || seen[name] || opts.length > 4 || (opts.length && s < 1)) return;
+      seen[name] = 1; opts.push({ p: p, sci: sci, name: name.charAt(0).toUpperCase() + name.slice(1), s: s, im: r.images && r.images[0] && r.images[0].url || null });
+    });
+    if (!opts.length) return idError("nada", blob, url);
+    function back() { sheetChoose(d, blob, url); }
+    var box = openSheet('<h2 class="sh-t">¿Cuál es tu planta?</h2><p class="auth-s sh-s">' + (opts[0].s < 60 ? "No estoy seguro. Compara bien y toca la correcta." : "Compara y toca la correcta.") + '</p>' +
+      '<div class="pphoto sh-mine has"><img class="on" alt="Tu foto" src="' + url + '"></div><ul class="g-pick id-pick">' +
+      opts.map(function (o, i) {
+        return '<li><button type="button" data-i="' + i + '"><span class="pphoto th"' + (!o.im && o.p ? ' data-ref="' + E(o.p[0]) + '"' : "") + ">" + LEAF + '</span>' +
+          '<span class="nm"><b>' + E(o.name) + "</b><i>" + E(o.sci) + "</i>" + (o.p ? "" : "<small>No está en el catálogo</small>") + '<span class="conf" aria-hidden="true"><span style="width:' + Math.max(2, o.s) + '%"></span></span></span>' +
+          '<span class="pc">' + (o.s < 1 ? "&lt;1" : o.s) + "%</span></button></li>";
+      }).join("") + '</ul><button class="id-alt" type="button" data-x="photo">Ninguna: probar otra foto</button><p class="id-credit">Identificación con <a href="https://plantnet.org" target="_blank" rel="noopener">Pl@ntNet</a>' +
+      (d.quedan != null ? " · te " + (d.quedan === 1 ? "queda 1 foto" : "quedan " + E(d.quedan) + " fotos") + " hoy" : "") + "</p>");
+    fotos(box);
+    box.querySelectorAll("button[data-i]").forEach(function (b) {
+      var o = opts[+b.getAttribute("data-i")];
+      if (o.im) showImg(b.querySelector(".pphoto"), o.im.s || o.im.m || o.im.o, "Foto de referencia de " + o.name);
+      b.addEventListener("click", function () { if (o.p) sheetAddName(o.p, blob, back); else sheetBasic(o, blob, url, back); });
+    });
+    on(box, "photo", idPick);
+  }
+  // Especie que no está en el catálogo: se guarda con su nombre científico y un rango general (30–60%)
+  function sheetBasic(o, blob, url, back) {
+    var box = openSheet('<h2 class="sh-t" style="margin-bottom:2px">' + E(o.name) + '</h2><p class="psci">' + E(o.sci) + "</p>" + photoTop(url) +
+      '<p class="nosens">' + WARN + "<span>Esta especie aún no está en el catálogo. Puedes agregarla con un rango general de <b>30–60%</b>, que no es específico de ella.</span></p>" +
+      '<button class="inst-btn" type="button" data-x="go"><span>AGREGAR CON DATOS BÁSICOS</span></button><button class="id-alt" type="button" data-x="back">Elegir otra planta</button>');
+    on(box, "back", back);
+    on(box, "go", function () { savePlant(o.sci.slice(0, 80), o.name !== o.sci ? o.name.slice(0, 60) : null, blob, box.querySelector('[data-x="go"]')); });
+  }
+  function savePlant(species, nick, shot, btn) {
+    lock(btn, true);
+    getClient().then(function (c) { return c.from("user_plants").insert({ species: species, nickname: nick }).select().single(); }).then(function (r) {
+      if (r.error) throw r.error;
+      var np = r.data; plants.push(np);
+      if (!shot) { closeSheet(); render(); toast("Planta agregada"); return; }
+      return uploadPhoto(np, shot).then(function () { closeSheet(); render(); toast("Planta agregada"); })
+        .catch(function () { closeSheet(); render(); toast("Planta agregada, pero la foto no se pudo subir. Añádela desde su ficha."); });
+    }).catch(function (er) { lock(btn, false); fail(er); });
   }
 
   // preset: foto opcional que viene de la identificación con Pl@ntNet
-  function sheetAddName(p, preset) {
+  // back: a dónde vuelve "Elegir otra planta" (resultados o búsqueda)
+  function sheetAddName(p, preset, back) {
     var d = DATA[p[0]] || {}, c = catOfP(p);
-    var box = openSheet('<div class="c-' + c + '"><h2 class="sh-t" style="margin-bottom:2px">' + E(p[0]) + '</h2><p class="psci">' + E(d.sci || "") + ' · rango ideal <b>' + p[2] + "–" + p[3] + '%</b></p></div>' +
+    var box = openSheet('<div class="c-' + c + '"><h2 class="sh-t" style="margin-bottom:2px">' + E(p[0]) + '</h2><p class="psci">' + E(d.sci || "") + (sinSensor(p) ? ' · solo cuidados' : ' · rango ideal <b>' + p[2] + "–" + p[3] + '%</b>') + '</p></div>' + notaHTML(p) +
       '<div class="pphoto sh-photo empty" id="gph">' + LEAF + '</div>' +
       '<button class="btn2 ph-add" type="button" data-x="photo">' + CAM + '<span>Añadir foto de tu planta</span></button>' +
       '<p class="ph-hint">Opcional. Puedes agregarla o cambiarla después.</p>' +
@@ -563,17 +750,10 @@
     pbtn.addEventListener("click", function () {
       pickPhoto(function (blob) { setShot(blob, "Opcional. Puedes cambiarla después."); });
     });
-    box.querySelector('[data-x="again"]').addEventListener("click", sheetAdd);
+    box.querySelector('[data-x="again"]').addEventListener("click", back || sheetAdd);
     box.querySelector("form").addEventListener("submit", function (e) {
-      e.preventDefault(); var btn = box.querySelector("button[type=submit]"); lock(btn, true);
-      var nick = box.querySelector("[name=nick]").value.trim() || null;
-      getClient().then(function (c) { return c.from("user_plants").insert({ species: p[0], nickname: nick }).select().single(); }).then(function (r) {
-        if (r.error) throw r.error;
-        var np = r.data; plants.push(np);
-        if (!shot) { closeSheet(); render(); toast("Planta agregada"); return; }
-        return uploadPhoto(np, shot).then(function () { closeSheet(); render(); toast("Planta agregada"); })
-          .catch(function () { closeSheet(); render(); toast("Planta agregada, pero la foto no se pudo subir. Añádela desde su ficha."); });
-      }).catch(function (er) { lock(btn, false); fail(er); });
+      e.preventDefault();
+      savePlant(p[0], box.querySelector("[name=nick]").value.trim() || null, shot, box.querySelector("button[type=submit]"));
     });
   }
 
@@ -581,11 +761,11 @@
   // opt.measure: viene de "Anotar humedad" (la casilla de humedad parte marcada).
   function sheetRegister(id, opt) {
     opt = opt || {};
-    var p = findPlant(id), sp = spOf(p), t0 = localInput(new Date());
-    var box = openSheet('<h2 class="sh-t">Registrar</h2><p class="auth-s">' + E(p.nickname || p.species) + ' · rango ideal <b>' + sp[2] + "–" + sp[3] + '%</b></p>' +
+    var p = findPlant(id), sp = spOf(p), sin = sinSensor(sp), t0 = localInput(new Date());
+    var box = openSheet('<h2 class="sh-t">Registrar</h2><p class="auth-s">' + E(p.nickname || p.species) + (sin ? '' : ' · rango ideal <b>' + sp[2] + "–" + sp[3] + '%</b>') + '</p>' +
       '<form novalidate>' +
-      '<label class="rg-opt"><input type="checkbox" name="w"' + (opt.water ? " checked" : "") + '><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + DROP + 'Regué</span></label>' +
-      '<label class="rg-opt"><input type="checkbox" name="mm"' + (opt.measure ? " checked" : "") + '><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + GAUGE + 'Medí la humedad</span></label>' +
+      '<label class="rg-opt"><input type="checkbox" name="w"' + (opt.water || sin ? " checked" : "") + '><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + DROP + 'Regué</span></label>' +
+      '<label class="rg-opt"' + (sin ? " hidden" : "") + '><input type="checkbox" name="mm"' + (opt.measure ? " checked" : "") + '><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + GAUGE + 'Medí la humedad</span></label>' +
       '<div class="rg-pct"' + (opt.measure ? "" : " hidden") + '><details class="more rg-how"><summary>¿Cómo medir correctamente?</summary><div class="panel"></div></details>' +
       '<label class="auth-l">Humedad que marca tu medidor (%)<input class="auth-i rg-num" name="m" type="text" inputmode="decimal" autocomplete="off" placeholder="55"></label>' +
       '<input class="rg-range" type="range" min="0" max="100" step="1" value="50" aria-label="Deslizar para elegir la humedad"></div>' +
@@ -606,7 +786,7 @@
     f.addEventListener("submit", function (e) {
       e.preventDefault();
       var doW = f.w.checked, doM = f.mm.checked, v = null;
-      if (!doW && !doM) return note("err", "Marca “Regué”, “Medí la humedad” o ambas.");
+      if (!doW && !doM) return note("err", sin ? "Marca “Regué”." : "Marca “Regué”, “Medí la humedad” o ambas.");
       if (doM) { v = parseFloat(String(f.m.value).trim().replace(",", ".")); if (isNaN(v) || v < 0 || v > 100) return note("err", "Escribe la humedad: un número entre 0 y 100."); }
       var when = f.t.value === t0 ? new Date() : new Date(f.t.value); // si no cambió la hora, se usa el instante exacto
       if (!f.t.value || isNaN(when)) return note("err", "Revisa la fecha y la hora.");
@@ -671,10 +851,9 @@
     getClient().then(function (c) { return c.from("waterings").insert({ plant_id: id }).select().single(); }).then(function (r) {
       if (r.error) throw r.error;
       addWater(id, r.data); render();
-      toast("Riego guardado: " + (p.nickname || p.species), [
-        { l: "Anotar humedad", fn: function () { sheetRegister(id, { measure: true }); } },
-        { l: "Deshacer riego", fn: function () { undoWater(id, r.data.id); } }
-      ]);
+      var acts = [{ l: "Deshacer riego", fn: function () { undoWater(id, r.data.id); } }];
+      if (!sinSensor(spOf(p))) acts.unshift({ l: "Anotar humedad", fn: function () { sheetRegister(id, { measure: true }); } });
+      toast("Riego guardado: " + (p.nickname || p.species), acts);
     }).catch(function (er) { lock(btn, false); fail(er); });
   }
 

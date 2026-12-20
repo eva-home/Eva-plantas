@@ -455,3 +455,50 @@ body .pcard { padding: 14px; }
 .next-all { position: relative; display: block; margin: 12px auto 0; font: inherit; font-size: 0.82rem; color: #ecd09a; background: none; border: 0; text-decoration: underline; cursor: pointer; }
 .tip-day { margin: 14px 8px; font-size: 0.8rem; line-height: 1.5; color: var(--muted); }
 .tip-day b { color: var(--gt); font-weight: 600; }
+
+/* ---------- Agregar planta (por nombre o con foto) y fichas sin sensor ---------- */
+.sh-s { margin: 0 0 14px; }
+.sh-h { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.sh-h .g-back { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 0 -6px -10px; padding: 0; }
+.sh-h .sh-t { margin: 0; }
+.way { display: flex; align-items: center; gap: 16px; width: 100%; margin: 0 0 12px; padding: 20px 16px; font: inherit; text-align: left; color: var(--fg); cursor: pointer; background: linear-gradient(180deg, var(--c1), var(--c2)); border: 1px solid var(--edge); border-top-color: var(--hl); border-radius: 24px; box-shadow: var(--sh); transition: transform 0.12s ease; }
+.way:active { transform: scale(0.98); }
+.way.gold { border-color: var(--gold); }
+.way b, .way small { display: block; }
+.way b { font-family: var(--f-title); font-weight: 500; font-size: 1.16rem; line-height: 1.25; }
+.way small { margin-top: 3px; font-size: 0.84rem; color: var(--muted); }
+.way-ic { flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 19px; color: #fff; background: linear-gradient(180deg, #56794a, #35502f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.way.gold .way-ic { color: #2b1d08; background: linear-gradient(180deg, #e2b878, #b07f38); }
+.way-ic svg { width: 29px; height: 29px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.way:focus-visible, .g-pick button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sh-n { min-height: 1.3em; margin: 8px 2px 0; font-size: 0.84rem; color: var(--muted); }
+.sh-n b { color: var(--fg); }
+#gpick { margin-top: 4px; height: 46vh; height: 46dvh; }
+.g-pick button { border-radius: 12px; }
+.g-pick .nm { flex: 1; }
+.g-pick .nm b { line-height: 1.25; overflow-wrap: anywhere; }
+.g-pick .nm small { font-size: 0.76rem; color: var(--muted); }
+.g-pick .rng { white-space: nowrap; }
+.pphoto.th { flex: none; width: 54px; height: 54px; border-radius: 15px; }
+.pphoto.th svg { width: 24px; height: 24px; }
+.g-none { display: grid; gap: 4px; padding: 26px 12px; text-align: center; font-size: 0.9rem; color: var(--muted); }
+.g-none b { color: var(--fg); }
+.sh-mine { width: 100%; height: 130px; border-radius: 18px; }
+.id-pick { max-height: none; }
+.id-pick .pphoto.th { width: 64px; height: 64px; }
+.id-pick .nm small { color: var(--seco-fg); font-weight: 600; }
+.conf { display: block; height: 6px; margin-top: 7px; border-radius: 6px; background: var(--track); overflow: hidden; }
+.conf > span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #56794a, #86a973); }
+.pc { flex: none; min-width: 52px; padding: 4px 8px; border-radius: 999px; text-align: center; font-weight: 700; font-size: 0.88rem; font-variant-numeric: tabular-nums; background: var(--mod-bg); color: var(--mod-fg); }
+.sk-row { display: flex; align-items: center; gap: 12px; padding: 12px 2px; }
+.sk-th { flex: none; width: 54px; height: 54px; border-radius: 15px; }
+.sk-tx { flex: 1; display: grid; gap: 9px; }
+.sk-tx .skel { height: 13px; border-radius: 7px; } .sk-tx .skel + .skel { width: 58%; }
+.id-err { padding: 6px 8px 4px; text-align: center; }
+.warn-ic { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%; background: var(--seco-bg); color: var(--seco-fg); }
+.warn-ic svg { width: 26px; height: 26px; }
+.warn-ic svg, .nosens svg, .no-ring svg { stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.nosens { display: flex; align-items: flex-start; gap: 10px; margin: 10px 0 12px; padding: 12px 14px; border: 1px solid var(--gold); border-radius: 16px; font-size: 0.88rem; line-height: 1.45; background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.nosens svg { flex: none; width: 20px; height: 20px; margin-top: 1px; color: var(--gold); }
+.no-ring { flex: none; display: grid; place-items: center; width: 66px; height: 66px; border-radius: 50%; color: var(--hum-fg); background: var(--hum-bg); }
+.no-ring svg { width: 28px; height: 28px; }

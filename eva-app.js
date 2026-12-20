@@ -20,7 +20,8 @@
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function fotoDe(name, cb) {
-    var d = DATA[name]; if (!d) return cb(null);
+    var d = DATA[name] || (/^[A-Z][a-z]+ [×a-z][a-z× -]*$/.test(name) ? { wiki: name } : null); // fuera del catálogo: nombre científico
+    if (!d) return cb(null);
     var key = "eva-foto:" + name, c = lsGet(key);
     if (c) return cb(c === "-" ? null : c);
     var titles = [d.wiki], g = d.wiki.split(" ")[0];
