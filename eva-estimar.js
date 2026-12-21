@@ -4,7 +4,8 @@
 //
 // evaEstimate({ range:[mín,máx], dry:[bajo,típico,alto], reads:[{moisture,measured_at}], waters:[{watered_at}], now? })
 //   dry = puntos de humedad que baja por día (valores iniciales de la especie)
-// Devuelve { state, est, rate, level, cycles, base, assumed, threshold, checkAt, proj }
+//   after (opcional) = humedad medida después del primer riego de esa planta: se usa como punto de partida tras regar
+// Devuelve { state, est, rate, level, cycles, base, assumed, afterUsed, threshold, checkAt, proj }
 //   state: "none" (sin datos) | "ok" | "check" (conviene revisar) | "dry" (probablemente bajo el rango)
 //   level: confianza 1 (baja), 2 (media), 3 (alta)
 (function (root) {
@@ -24,9 +25,13 @@
     var lastR = reads[reads.length - 1], lastW = waters[waters.length - 1];
     if (!lastR && lastW == null) return { state: "none" };
 
-    // Punto de partida: la última medición, o el último riego si fue después (sin medir, se supone el tope del rango)
-    var base, assumed = false;
-    if (lastW != null && (!lastR || lastW > lastR.t)) { base = { t: lastW, v: mx }; assumed = true; }
+    // Punto de partida: la última medición, o el último riego si fue después
+    // (sin medir, se supone lo que midió después del primer riego; si no hay ese dato, el tope del rango)
+    var base, assumed = false, after = o.after == null || o.after === "" ? NaN : +o.after, afterUsed = false;
+    if (lastW != null && (!lastR || lastW > lastR.t)) {
+      afterUsed = isFinite(after);
+      base = { t: lastW, v: afterUsed ? clamp(after, 0, 100) : mx }; assumed = true;
+    }
     else base = { t: lastR.t, v: lastR.m };
 
     // Ciclos de secado reales: dos mediciones seguidas sin riego en medio donde la humedad bajó
@@ -67,7 +72,7 @@
     if (end - base.t < DAY) end = base.t + DAY;
     var proj = [{ t: new Date(base.t), v: base.v }, { t: new Date(end), v: clamp(base.v - eff * (end - base.t) / DAY, 0, 100) }];
 
-    return { state: state, est: est, rate: eff, level: level, cycles: n, base: { t: new Date(base.t), v: base.v }, assumed: assumed, age: age, threshold: threshold, checkAt: checkAt, proj: proj };
+    return { state: state, est: est, rate: eff, level: level, cycles: n, base: { t: new Date(base.t), v: base.v }, assumed: assumed, afterUsed: afterUsed, age: age, threshold: threshold, checkAt: checkAt, proj: proj };
   }
 
   root.evaEstimate = estimate;

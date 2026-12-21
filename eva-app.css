@@ -577,3 +577,41 @@ body .pcard { padding: 14px; }
 .m3-ver.ok { border-color: var(--hb-z); } .m3-ver.ok svg { color: var(--hb-mod); }
 .m3-ver.wet { border-color: var(--hb-hum); } .m3-ver.wet svg { color: var(--hb-hum); }
 .m3-res .auth-msg { text-align: center; }
+
+/* Maceta: preguntas con botones grandes, "Cómo regar" y medición después del primer riego */
+.pot-q { margin: 2px 0 16px; }
+.pot-l { margin: 12px 0 8px; font-weight: 600; font-size: 0.92rem; color: var(--fg); }
+.pot-q .pot-l:first-child { margin-top: 4px; }
+.seg { display: grid; gap: 8px; }
+.seg2 { grid-template-columns: 1fr 1fr; }
+.seg3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seg-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 56px; padding: 10px 4px; font: inherit; font-weight: 600; font-size: 1rem; line-height: 1.2; color: var(--fg); background: var(--field); border: 1.5px solid var(--line); border-radius: 16px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.seg-b b { font-weight: 600; }
+.seg-b small { white-space: nowrap; font-size: 0.74rem; font-weight: 500; color: var(--muted); }
+.seg-b[aria-pressed="true"] { color: var(--mod-fg); background: var(--mod-bg); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.seg-b[aria-pressed="true"] small { color: var(--mod-fg); }
+.seg-b:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pot-ref { margin: 8px 0 0; font-size: 0.78rem; color: var(--muted); }
+.pot-box { margin: 14px 0 0; padding: 12px 14px; border-radius: 18px; background: var(--field); border: 1.5px solid var(--line); }
+.pot-box.due { border-color: var(--seco-bar); background: color-mix(in srgb, var(--seco-bar) 10%, var(--field)); }
+.pot-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pot-h b { font-size: 1rem; }
+.pot-box.due .pot-h b { color: var(--seco-fg); }
+.pot-h .id-alt { margin: 0; padding: 4px 0; flex: none; }
+.pot-tags { margin: 2px 0 8px; font-size: 0.8rem; color: var(--muted); }
+.pot-box > .pot-tags:first-child { margin-top: 0; }
+.pot-i { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 0.94rem; line-height: 1.45; }
+.pot-i svg, .pot-w svg { flex: none; width: 20px; height: 20px; margin-top: 1px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.pot-i svg { color: var(--hb-hum); }
+.pot-i.none { display: block; margin-top: 6px; color: var(--muted); font-size: 0.88rem; }
+.pot-w { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0 0; font-size: 0.85rem; line-height: 1.4; color: var(--seco-fg); }
+.after-box { margin: 12px 0 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--hb-hum) 10%, var(--field)); border: 1.5px solid color-mix(in srgb, var(--hb-hum) 40%, transparent); }
+.after-box.ready { border-color: var(--hb-hum); }
+.after-box b { display: block; font-size: 0.98rem; }
+.after-box span { display: block; margin-top: 2px; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
+.eva-sheet .after-box { margin: 0 0 12px; }
+.pmeta.after, .pmeta.after b { color: var(--hb-hum); }
+.after-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; font-size: 0.86rem; line-height: 1.4; background: color-mix(in srgb, var(--hb-hum) 10%, var(--field)); }
+.m3-warn { margin: 0 0 12px; }
+.m3-riego { margin: 0 0 12px; text-align: left; }
+.rg-riego { margin: 0 0 12px; }
