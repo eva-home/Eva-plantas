@@ -464,7 +464,9 @@
       '<button class="ph-btn" type="button" data-a="photo">' + CAM + '<span>' + (p.photo_path ? "Cambiar foto" : "Añadir foto") + '</span></button></div>' +
       '<div class="fi-head"><div class="fi-names"><h2 class="fi-t">' + E(name) + '</h2><p class="psci">' + E((p.nickname ? [p.species] : []).concat(d.sci || []).join(" · ")) + '</p>' +
       '<div class="prow"><span class="gchip ' + u.t + '">' + E(u.l) + '</span></div></div></div>' + barHTML(sp, ringOf(p, u), u, true) +
-      (u.sin ? notaHTML(sp) : estLine(es) + estWhy(es, u.gen)) + afterBox(p) + (u.rank === 0 ? potBox(p, true) : '') +
+      (u.sin ? notaHTML(sp) : estLine(es) + estWhy(es, u.gen)) + afterBox(p) +
+      (u.sin || rs.length ? '' : '<div class="first-box"><div class="fb-h"><span class="first-ic">' + GAUGE + '</span><div><b>Falta la primera medición</b><span>Mide en 3 puntos para saber cómo está la tierra hoy y si toca regar.</span></div></div>' +
+        '<button class="inst-btn" type="button" data-a="firstm">' + GAUGE + '<span>MEDIR AHORA</span></button></div>') + (u.rank === 0 ? potBox(p, true) : '') +
       '<div class="fi-acts"><button class="inst-btn" type="button" data-a="fwater">' + DROP + '<span>Regar</span></button>' +
       '<button class="btn2" type="button" data-a="register">' + (u.sin ? PLUS + '<span>Con nota</span>' : GAUGE + '<span>Medir humedad</span>') + '</button></div>' + (u.rank === 0 ? '' : potBox(p, false)) +
       '<div class="fi-secs">' +
@@ -526,8 +528,9 @@
 
   // ---------- hojas (diálogos desde abajo) ----------
   function openSheet(html) {
+    var swap = !!document.querySelector(".eva-sheet"); // si ya había una hoja abierta, la nueva aparece sin volver a subir
     closeSheet();
-    var o = document.createElement("div"); o.className = "eva-sheet";
+    var o = document.createElement("div"); o.className = "eva-sheet" + (swap ? " swap" : "");
     o.innerHTML = '<div class="eva-sheet-bg"></div><div class="eva-sheet-box" role="dialog" aria-modal="true">' + html + "</div>";
     document.body.appendChild(o); document.body.classList.add("eva-lock");
     o.querySelector(".eva-sheet-bg").addEventListener("click", closeSheet);
@@ -723,10 +726,10 @@
   }
   // Especie que no está en el catálogo: se guarda con su nombre científico y un rango general (30–60%)
   function sheetBasic(o, blob, url, back) {
-    var box = openSheet('<h2 class="sh-t" style="margin-bottom:2px">' + E(o.name) + '</h2><p class="psci">' + E(o.sci) + "</p>" + photoTop(url) +
+    var box = openSheet((potCols ? flowHTML(1) : '') + '<h2 class="sh-t" style="margin-bottom:2px">' + E(o.name) + '</h2><p class="psci">' + E(o.sci) + "</p>" + photoTop(url) +
       '<p class="nosens">' + WARN + "<span>Esta especie aún no está en el catálogo. Puedes agregarla con un rango general de <b>30–60%</b>, que no es específico de ella.</span></p>" +
-      (potCols ? potQ(null) + '<p class="auth-msg" role="status" aria-live="polite"></p>' : '') +
-      '<button class="inst-btn" type="button" data-x="go"><span>AGREGAR CON DATOS BÁSICOS</span></button><button class="id-alt" type="button" data-x="back">Elegir otra planta</button>');
+      (potCols ? '<h3 class="pot-sec">Háblanos de tu maceta</h3>' + potQ(null) + '<p class="auth-msg" role="status" aria-live="polite"></p>' : '') +
+      '<button class="inst-btn" type="button" data-x="go"><span>AGREGAR Y MEDIR</span></button><button class="id-alt" type="button" data-x="back">Elegir otra planta</button>');
     on(box, "back", back);
     var pot = box.querySelector(".pot-q") ? bindPotQ(box) : null;
     on(box, "go", function () {
@@ -742,23 +745,29 @@
     getClient().then(function (c) { return c.from("user_plants").insert(row).select().single(); }).then(function (r) {
       if (r.error) throw r.error;
       var np = r.data; plants.push(np);
-      if (!shot) { closeSheet(); render(); toast("Planta agregada"); return; }
-      return uploadPhoto(np, shot).then(function () { closeSheet(); render(); toast("Planta agregada"); })
-        .catch(function () { closeSheet(); render(); toast("Planta agregada, pero la foto no se pudo subir. Añádela desde su ficha."); });
+      // Con sensor: va a la ficha y sigue directo con la primera medición. Sin sensor (Venus, Nepenthes, berro): como antes.
+      function next(msg) {
+        if (sinSensor(spOf(np))) { closeSheet(); render(); toast(msg || "Planta agregada"); return; }
+        listY = 0; showFicha(np.id); sheetMeasure(np.id, { first: true });
+        if (msg) toast(msg);
+      }
+      if (!shot) return next();
+      return uploadPhoto(np, shot).then(function () { next(); })
+        .catch(function () { next("Planta agregada, pero la foto no se pudo subir. Añádela desde su ficha."); });
     }).catch(function (er) { lock(btn, false); fail(er); });
   }
 
   // preset: foto opcional que viene de la identificación con Pl@ntNet
   // back: a dónde vuelve "Elegir otra planta" (resultados o búsqueda)
   function sheetAddName(p, preset, back) {
-    var d = DATA[p[0]] || {}, c = catOfP(p);
-    var box = openSheet('<div class="c-' + c + '"><h2 class="sh-t" style="margin-bottom:2px">' + E(p[0]) + '</h2><p class="psci">' + E(d.sci || "") + (sinSensor(p) ? ' · solo cuidados' : ' · rango ideal <b>' + p[2] + "–" + p[3] + '%</b>') + '</p></div>' + notaHTML(p) +
+    var d = DATA[p[0]] || {}, c = catOfP(p), conPot = potCols && !sinSensor(p);
+    var box = openSheet((conPot ? flowHTML(1) : '') + '<div class="c-' + c + '"><h2 class="sh-t" style="margin-bottom:2px">' + E(p[0]) + '</h2><p class="psci">' + E(d.sci || "") + (sinSensor(p) ? ' · solo cuidados' : ' · rango ideal <b>' + p[2] + "–" + p[3] + '%</b>') + '</p></div>' + notaHTML(p) +
       '<div class="pphoto sh-photo empty" id="gph">' + LEAF + '</div>' +
       '<button class="btn2 ph-add" type="button" data-x="photo">' + CAM + '<span>Añadir foto de tu planta</span></button>' +
       '<p class="ph-hint">Opcional. Puedes agregarla o cambiarla después.</p>' +
       '<button class="id-alt" type="button" data-x="nophoto" hidden>No usar esta foto</button>' +
-      '<form novalidate>' + (potCols && !sinSensor(p) ? potQ(null) : '') + '<label class="auth-l">Ponle un nombre (opcional)<input class="auth-i" name="nick" maxlength="60" placeholder="Ej: Monstera del living" autocomplete="off"></label>' +
-      '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit"><span>AGREGAR A MIS PLANTAS</span></button></form>' +
+      '<form novalidate>' + (conPot ? '<h3 class="pot-sec">Háblanos de tu maceta</h3>' + potQ(null) : '') + '<label class="auth-l">Ponle un nombre (opcional)<input class="auth-i" name="nick" maxlength="60" placeholder="Ej: Monstera del living" autocomplete="off"></label>' +
+      '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit"><span>' + (sinSensor(p) ? "AGREGAR A MIS PLANTAS" : "GUARDAR Y MEDIR") + '</span></button></form>' +
       '<button class="id-alt" type="button" data-x="again">Elegir otra planta</button>');
     var shot = null, gph = box.querySelector("#gph"), pbtn = box.querySelector('[data-x="photo"]');
     var hint = box.querySelector(".ph-hint"), nob = box.querySelector('[data-x="nophoto"]');
@@ -887,70 +896,130 @@
       return r;
     });
   }
-  function sheetMeasure(id) {
+  // Indicador de pasos al crear una planta: maceta → medición → riego (n = 4: todo listo)
+  var FLOW = ["Maceta", "Medición", "Riego"];
+  function flowHTML(n) {
+    return '<div class="flow" role="img" aria-label="' + (n > 3 ? "Listo" : "Paso " + n + " de 3: " + FLOW[n - 1]) + '"><p class="flow-t">' +
+      (n > 3 ? "Listo" : "Paso " + n + " de 3 · " + FLOW[n - 1]) + '</p><ol class="flow-b" aria-hidden="true">' +
+      FLOW.map(function (l, k) { return '<li class="' + (k + 1 < n ? "ok" : (k + 1 === n ? "on" : "")) + '"><i></i><span>' + l + '</span></li>'; }).join("") + '</ol></div>';
+  }
+  // Escala del medidor (seco · medio · húmedo) con la marca del promedio
+  function scaleHTML(v, tone) {
+    var seg = ["seco", "mod", "hum"].map(function (t) { return '<i class="' + t + (t === tone ? " on" : "") + '"></i>'; }).join("");
+    return '<div class="m3-scale ' + tone + '" aria-hidden="true"><div class="m3-sc-b">' + seg + '<b style="left:' + Math.max(0, Math.min(100, v)) + '%"></b></div>' +
+      '<div class="m3-sc-l"><span>Seco</span><span>Medio</span><span>Húmedo</span></div></div>';
+  }
+
+  // "Medir humedad": pide 3 puntos y guarda el promedio.
+  // opt.first: primera medición de la planta (al crearla o desde "Falta la primera medición" en la ficha):
+  //   título "Midamos tu…", botón "Medir más tarde" y, según el resultado, "Riega ahora" (con "Listo, regué")
+  //   o "Todavía no necesita agua".
+  function sheetMeasure(id, opt) {
+    opt = opt || {};
     var p = findPlant(id); if (!p) return;
-    var sp = spOf(p), gen = general(p), mn = sp[2], mx = sp[3], vals = [], i = 0;
+    var sp = spOf(p), gen = general(p), mn = sp[2], mx = sp[3], vals = [], i = 0, dir = 1, first = !!opt.first;
+    var name = p.nickname || p.species, steps = first && usesPot(p) && potKnown(p);
     var rng = (gen ? "rango general" : "rango ideal") + " (" + mn + "–" + mx + "%)";
     var pa = afterPend(p), aviso = !pa ? ''
       : !pa.ready ? '<p class="nosens m3-warn">' + WARN + '<span><b>Espera al menos 30 minutos después de regar antes de medir.</b> Podrás medir desde las ' + E(horaFin(pa.at)) + '</span></p>'
-      : '<p class="after-note">Esta medición quedará como la humedad <b>después de regar</b> de tu planta.</p>';
-    var box = openSheet('<h2 class="sh-t">Medir humedad</h2><p class="auth-s">' + E(p.nickname || p.species) + ' · ' + (gen ? 'rango general' : 'rango ideal') + ' <b>' + mn + '–' + mx + '%</b></p>' + aviso + '<div class="m3"></div>');
+      : '<p class="after-note">' + GAUGE + '<span>Esta medición quedará como la humedad <b>después de regar</b> de tu planta.</span></p>';
+    var head = first
+      ? (steps ? flowHTML(2) : '') + '<h2 class="sh-t">Midamos tu ' + E(name) + '</h2><p class="auth-s">Así EVA sabe cómo está la tierra hoy y si toca regar.</p>'
+      : '<h2 class="sh-t">Medir humedad</h2><p class="auth-s">' + E(name) + ' · ' + (gen ? 'rango general' : 'rango ideal') + ' <b>' + mn + '–' + mx + '%</b></p>';
+    var box = openSheet(head + aviso + '<div class="m3"></div>');
     var body = box.querySelector(".m3");
+    function pane(html) { body.innerHTML = '<div class="m3-pane' + (dir < 0 ? " back" : "") + '">' + html + '</div>'; }
+    function setFlow(n) { var fl = box.querySelector(".flow"); if (fl) fl.outerHTML = flowHTML(n); }
     function ask() {
       var st = [0, 1, 2].map(function (k) { return k < i ? "ok" : (k === i ? "on" : "wait"); });
       var chips = [0, 1, 2].map(function (k) { return '<li class="' + st[k] + '">Punto ' + (k + 1) + (k < i ? ": " + pct(vals[k]) + "%" : "") + '</li>'; }).join("");
       var tip = i === 0
         ? "Introduce el medidor a 8 cm de profundidad, entre el tallo y el borde (nunca pegado al borde), y toca el botón del sensor."
         : "Retíralo, limpia la punta y mide en otro punto, como muestra el dibujo. No uses el mismo hoyo.";
-      body.innerHTML = '<div class="m3-pot">' + potSVG(st) + '</div><ol class="m3-chips" aria-hidden="true">' + chips + '</ol>' +
+      pane('<div class="m3-pot">' + potSVG(st) + '</div><ol class="m3-chips" aria-hidden="true">' + chips + '</ol>' +
         '<form novalidate><p class="m3-step">Punto ' + (i + 1) + ' de 3</p><p class="m3-tip">' + tip + '</p>' +
         '<label class="auth-l">¿Qué marca tu medidor? (%)<input class="auth-i rg-num" name="v" type="text" inputmode="decimal" autocomplete="off" placeholder="0 a 100"></label>' +
         '<p class="auth-msg" role="status" aria-live="polite"></p>' +
         '<button class="inst-btn" type="submit"><span>' + (i < 2 ? "SIGUIENTE PUNTO" : "VER RESULTADO") + '</span></button>' +
         (i ? '<button class="id-alt" type="button" data-x="prev">Corregir el punto ' + i + '</button>'
-           : '<button class="id-alt" type="button" data-x="other">Anotar un solo valor, con riego o en otra fecha</button>') + '</form>';
+           : (first ? '' : '<button class="id-alt" type="button" data-x="other">Anotar un solo valor, con riego o en otra fecha</button>')) +
+        (first ? '<button class="id-alt m3-later" type="button" data-x="later">Medir más tarde</button>' : '') + '</form>');
       var f = body.querySelector("form"), inp = f.querySelector("[name=v]");
       if (vals[i] != null) inp.value = pct(vals[i]);
       f.addEventListener("submit", function (e) {
         e.preventDefault();
         var raw = inp.value.trim().replace(",", "."), n = raw === "" ? NaN : Number(raw);
         if (!isFinite(n) || n < 0 || n > 100) { msgIn(f, "Escribe un número entre 0 y 100."); inp.focus(); return; }
-        vals[i] = Math.round(n * 10) / 10;
+        vals[i] = Math.round(n * 10) / 10; dir = 1;
         if (i < 2) { i++; ask(); } else result();
       });
-      var pv = f.querySelector('[data-x="prev"]'); if (pv) pv.addEventListener("click", function () { i--; ask(); });
-      var ot = f.querySelector('[data-x="other"]'); if (ot) ot.addEventListener("click", function () { sheetRegister(id, { measure: true }); });
+      on(f, "prev", function () { i--; dir = -1; ask(); });
+      on(f, "other", function () { sheetRegister(id, { measure: true }); });
+      on(f, "later", closeSheet);
     }
     function result() {
       var avg = Math.round((vals[0] + vals[1] + vals[2]) / 3 * 10) / 10, w = palabra(avg), saved = false;
-      var ver = avg < mn ? ["go", DROP, "Toca regar", "El promedio está bajo su " + rng + "."]
-        : avg > mx ? ["wet", DROP, "No riegues todavía", "Está sobre su " + rng + ". Deja que la tierra se seque un poco."]
-        : ["ok", CHECK, "No hace falta regar", "Está dentro de su " + rng + "."];
-      if (gen) ver[3] += " Esta especie no está en el catálogo: es una referencia general.";
-      body.innerHTML = '<div class="m3-res"><p class="m3-big">' + pct(avg) + '%</p><p class="m3-word ' + w[1] + '">' + w[0] + '</p>' +
-        '<p class="m3-pts">Promedio de ' + vals.map(pct).join(" · ") + ' %</p>' +
-        '<div class="m3-ver ' + ver[0] + '">' + ver[1] + '<div><b>' + ver[2] + '</b><span>' + E(ver[3]) + '</span></div></div>' +
-        (ver[0] === "go" && usesPot(p) && riegoTxt(p) ? '<div class="pot-box due m3-riego"><div class="pot-h"><b>Así se riega</b></div><p class="pot-tags">' + E(potTags(p)) + '</p>' + riegoHTML(p) + '</div>' : '') +
-        '<p class="auth-msg" role="status" aria-live="polite"></p>' +
-        '<button class="inst-btn" type="button" data-x="done"><span>LISTO</span></button>' +
-        '<button class="id-alt" type="button" data-x="again">Medir de nuevo</button></div>';
-      var btn = body.querySelector('[data-x="done"]'), m = body.querySelector(".auth-msg");
-      var row = { plant_id: id, moisture: avg, measured_at: new Date().toISOString(), points: vals.slice() };
+      var top = '<div class="m3-res"><p class="m3-big ' + w[1] + '">' + pct(avg) + '<span>%</span></p><p class="m3-word ' + w[1] + '">' + w[0] + '</p>' +
+        scaleHTML(avg, w[1]) + '<p class="m3-pts">Promedio de ' + vals.map(pct).join(" · ") + ' %</p>';
+      var row = { plant_id: id, moisture: avg, measured_at: new Date().toISOString(), points: vals.slice() }, btn, m;
+      if (first) {
+        pane(top + '<p class="auth-msg" role="status" aria-live="polite"></p><div class="m3-act"></div></div>');
+      } else {
+        var ver = avg < mn ? ["go", DROP, "Toca regar", "El promedio está bajo su " + rng + "."]
+          : avg > mx ? ["wet", DROP, "No riegues todavía", "Está sobre su " + rng + ". Deja que la tierra se seque un poco."]
+          : ["ok", CHECK, "No hace falta regar", "Está dentro de su " + rng + "."];
+        if (gen) ver[3] += " Esta especie no está en el catálogo: es una referencia general.";
+        pane(top + '<div class="m3-ver ' + ver[0] + '">' + ver[1] + '<div><b>' + ver[2] + '</b><span>' + E(ver[3]) + '</span></div></div>' +
+          (ver[0] === "go" && usesPot(p) && riegoTxt(p) ? '<div class="pot-box due m3-riego"><div class="pot-h"><b>Así se riega</b></div><p class="pot-tags">' + E(potTags(p)) + '</p>' + riegoHTML(p) + '</div>' : '') +
+          '<p class="auth-msg" role="status" aria-live="polite"></p>' +
+          '<button class="inst-btn" type="button" data-x="done"><span>LISTO</span></button>' +
+          '<button class="id-alt" type="button" data-x="again">Medir de nuevo</button></div>');
+        btn = body.querySelector('[data-x="done"]');
+        btn.addEventListener("click", function () { if (saved) closeSheet(); else save(); });
+        on(body, "again", function () { vals = []; i = 0; dir = -1; ask(); });
+      }
+      m = body.querySelector(".auth-msg");
+      // Primera medición: según el resultado, "Riega ahora" o "Todavía no necesita agua"
+      function firstActs() {
+        var act = body.querySelector(".m3-act");
+        if (avg < mn) {
+          setFlow(steps ? 3 : 0);
+          // Una sola tarjeta: "Riega ahora", por qué, y cómo regar según su maceta
+          act.innerHTML = '<div class="pot-box due m3-riego"><div class="pot-h"><b>Riega ahora</b></div><p class="pot-tags">' + E("El promedio está bajo su " + rng + ".") +
+            (usesPot(p) && riegoTxt(p) ? " " + E(potTags(p)) + ".</p>" + riegoHTML(p) : "</p>") + '</div>' +
+            '<button class="inst-btn" type="button" data-x="watered">' + DROP + '<span>LISTO, REGUÉ</span></button>' +
+            '<button class="id-alt m3-later" type="button" data-x="notyet">Regaré más tarde</button>';
+          on(act, "watered", function () { doWater(id, act.querySelector('[data-x="watered"]'), true, steps); });
+          on(act, "notyet", closeSheet);
+        } else {
+          setFlow(steps ? 4 : 0);
+          act.innerHTML = '<div class="m3-ver ok">' + CHECK + '<div><b>Todavía no necesita agua</b><span>EVA te avisará cuando tenga sed.</span></div></div>' +
+            '<button class="inst-btn" type="button" data-x="see"><span>VER MI PLANTA</span></button>';
+          on(act, "see", closeSheet);
+        }
+      }
       function save() {
         m.className = "auth-msg"; m.textContent = "Guardando…"; lock(btn, true);
+        if (first) body.querySelector(".m3-act").innerHTML = "";
         getClient().then(function (c) { return insertReading(c, row); }).then(function (r) {
           if (r.error) throw r.error;
           addRead(id, r.data); saved = true; var aft = maybeAfter(id, r.data); render();
           var nota = box.querySelector(".after-note, .m3-warn"); if (nota) nota.remove();
-          m.className = "auth-msg ok"; m.textContent = aft ? "Guardado en el historial y como humedad después de regar." : "Guardado en el historial."; lock(btn, false);
-          btn.querySelector("span").textContent = "LISTO";
+          m.className = "auth-msg ok";
+          m.textContent = first ? "Primera medición guardada." : (aft ? "Guardado en el historial y como humedad después de regar." : "Guardado en el historial.");
+          if (first) return firstActs();
+          lock(btn, false); btn.querySelector("span").textContent = "LISTO";
         }).catch(function (er) {
-          m.className = "auth-msg err"; m.textContent = "No se guardó (" + errText(er) + "). Toca Reintentar."; lock(btn, false);
-          btn.querySelector("span").textContent = "REINTENTAR";
+          m.className = "auth-msg err"; m.textContent = "No se guardó (" + errText(er) + "). Toca Reintentar.";
+          if (first) {
+            var act = body.querySelector(".m3-act");
+            act.innerHTML = '<button class="inst-btn" type="button" data-x="retry"><span>REINTENTAR</span></button><button class="id-alt m3-later" type="button" data-x="later">Medir más tarde</button>';
+            on(act, "retry", save); on(act, "later", closeSheet);
+            return;
+          }
+          lock(btn, false); btn.querySelector("span").textContent = "REINTENTAR";
         });
       }
-      btn.addEventListener("click", function () { if (saved) closeSheet(); else save(); });
-      body.querySelector('[data-x="again"]').addEventListener("click", function () { vals = []; i = 0; ask(); });
       save();
     }
     ask();
@@ -1020,7 +1089,7 @@
     opt = opt || {}; var p = findPlant(id); if (!p) return;
     potAsked[id] = 1;
     if (opt.first) updPlant(id, { pot_asked: true }).catch(function () {});
-    var box = openSheet('<h2 class="sh-t">' + (opt.first ? "Cuéntanos de su maceta" : "Maceta") + '</h2><p class="auth-s">' + E(p.nickname || p.species) +
+    var box = openSheet('<h2 class="sh-t">' + (opt.first ? "Háblanos de tu maceta" : "Tu maceta") + '</h2><p class="auth-s">' + E(p.nickname || p.species) +
       (opt.first ? " · así EVA te dice cómo regarla." : "") + '</p>' + potQ(p) +
       '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="button" data-x="save"><span>GUARDAR</span></button>' +
       (opt.first ? '<button class="id-alt" type="button" data-x="skip">Ahora no</button>' : ''));
@@ -1071,9 +1140,9 @@
     updPlant(id, { after_water: +row.moisture }).catch(function () { p.after_water = null; render(); });
     return true;
   }
-  function sheetFirstWater(id, wid) {
+  function sheetFirstWater(id, wid, flow) {
     var p = findPlant(id), pa = afterPend(p);
-    var box = openSheet('<h2 class="sh-t">Riego guardado</h2><p class="auth-s">' + E(p.nickname || p.species) + ' · primer riego</p>' +
+    var box = openSheet((flow ? flowHTML(4) : '') + '<h2 class="sh-t">Riego guardado</h2><p class="auth-s">' + E(p.nickname || p.species) + ' · primer riego</p>' +
       '<div class="after-box"><b>Mide la humedad después de este riego</b><span>Así EVA aprende cuánta humedad le queda a tu planta después de regar y estima mejor los próximos días.</span></div>' +
       '<p class="nosens">' + WARN + '<span><b>Espera al menos 30 minutos después de regar antes de medir.</b>' + (pa ? " Podrás medir desde las " + E(horaFin(pa.at)) : "") + '</span></p>' +
       '<button class="inst-btn" type="button" data-x="ok"><span>ENTENDIDO</span></button>' + (wid ? '<button class="id-alt" type="button" data-x="undo">Deshacer riego</button>' : ''));
@@ -1113,15 +1182,17 @@
     if (p && needsPot(p)) return sheetPot(id, { first: true, then: function () { sheetWater(id); } });
     doWater(id, btn);
   }
-  // inSheet: viene de la hoja "Cómo regar" (se cierra al guardar)
-  function doWater(id, btn, inSheet) {
+  // inSheet: viene de una hoja ("Cómo regar" o "Riega ahora"): se cierra al guardar, o pasa directo al aviso del primer riego
+  // flow: viene de crear la planta (muestra el indicador de pasos)
+  function doWater(id, btn, inSheet, flow) {
     if (btn && btn.disabled) return; lock(btn, true);
     var p = findPlant(id);
     getClient().then(function (c) { return c.from("waterings").insert({ plant_id: id }).select().single(); }).then(function (r) {
       if (r.error) throw r.error;
-      addWater(id, r.data); if (inSheet) closeSheet();
+      addWater(id, r.data);
       var first = firstWater(id, r.data); render();
-      if (first) return sheetFirstWater(id, r.data.id);
+      if (first) return sheetFirstWater(id, r.data.id, flow);
+      if (inSheet) closeSheet();
       var acts = [{ l: "Deshacer riego", fn: function () { undoWater(id, r.data.id); } }];
       if (!sinSensor(spOf(p))) acts.unshift({ l: "Anotar humedad", fn: function () { sheetMeasure(id); } });
       toast("Riego guardado: " + (p.nickname || p.species), acts);
@@ -1161,9 +1232,12 @@
 
   // ---------- navegación ----------
   function openFicha(id) {
-    listY = window.pageYOffset || 0; curId = id; view = "ficha"; secs[id] = {}; // cada vez que se abre, las secciones parten cerradas
+    listY = window.pageYOffset || 0; showFicha(id); askPot(id);
+  }
+  function showFicha(id) {
+    curId = id; view = "ficha"; secs[id] = {}; // cada vez que se abre, las secciones parten cerradas
     try { history.pushState({ evaFicha: 1 }, "", location.href); } catch (e) {}
-    render(); window.scrollTo(0, 0); askPot(id);
+    render(); window.scrollTo(0, 0);
   }
   function backToList() {
     if (history.state && history.state.evaFicha) history.back(); else { view = "list"; order = null; render(); }
@@ -1226,6 +1300,7 @@
       else if (k === "register") { if (sinSensor(spOf(findPlant(curId)))) sheetRegister(curId); else sheetMeasure(curId); }
       else if (k === "zoom") zoomPhoto(a);
       else if (k === "pot") sheetPot(curId);
+      else if (k === "firstm") sheetMeasure(curId, { first: true });
       else if (k === "histmore") {
         var n = (secs[curId] && secs[curId].histN) || HIST_FIRST;
         secSet("histN", n === HIST_FIRST ? HIST_STEP : n + HIST_STEP); render();

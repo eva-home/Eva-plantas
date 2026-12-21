@@ -615,3 +615,88 @@ body .pcard { padding: 14px; }
 .m3-warn { margin: 0 0 12px; }
 .m3-riego { margin: 0 0 12px; text-align: left; }
 .rg-riego { margin: 0 0 12px; }
+
+/* ===== Pulido: crear planta (maceta → medición → riego), medición, maceta y cuenta ===== */
+/* Indicador de pasos */
+.flow { margin: 0 0 14px; }
+.flow-t { margin: 0 0 8px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gt); }
+.flow-b { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; }
+.flow-b li { font-size: 0.72rem; color: var(--muted); }
+.flow-b i { display: block; height: 5px; margin-bottom: 6px; border-radius: 5px; background: var(--track); }
+.flow-b li.ok i { background: var(--accent); }
+.flow-b li.on i { background: linear-gradient(90deg, #c9964f, #e2b878); }
+.flow-b li.on span { color: var(--fg); font-weight: 600; }
+.flow-b li.ok span { color: var(--mod-fg); }
+
+/* Transiciones: una hoja que reemplaza a otra no vuelve a subir; los puntos entran de lado */
+.eva-sheet.swap .eva-sheet-bg { animation: none; }
+.eva-sheet.swap .eva-sheet-box { animation: evaSwap 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes evaSwap { from { opacity: 0.35; transform: translateY(12px); } }
+.m3-pane { animation: m3In 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.m3-pane.back { animation-name: m3Back; }
+@keyframes m3In { from { opacity: 0; transform: translateX(22px); } }
+@keyframes m3Back { from { opacity: 0; transform: translateX(-22px); } }
+
+/* Tarjetas con el mismo relieve de la app */
+.pot-box, .after-box, .m3-ver, .after-note, .first-box, .seg-b { background: linear-gradient(180deg, var(--c1), var(--c2)); border: 1px solid var(--edge); border-top-color: var(--hl); box-shadow: var(--sh); }
+.pot-box, .after-box, .m3-ver, .first-box { border-radius: 22px; padding: 14px 16px; }
+.pot-box.due, .m3-ver.go { background: linear-gradient(180deg, color-mix(in srgb, var(--seco-bar) 14%, var(--c1)), color-mix(in srgb, var(--seco-bar) 8%, var(--c2))); border-color: color-mix(in srgb, var(--seco-bar) 50%, transparent); }
+.after-box, .m3-ver.wet, .after-note { background: linear-gradient(180deg, color-mix(in srgb, var(--hum-bar) 13%, var(--c1)), color-mix(in srgb, var(--hum-bar) 7%, var(--c2))); border-color: color-mix(in srgb, var(--hum-bar) 45%, transparent); }
+.m3-ver.ok { background: linear-gradient(180deg, color-mix(in srgb, var(--mod-bar) 14%, var(--c1)), color-mix(in srgb, var(--mod-bar) 8%, var(--c2))); border-color: color-mix(in srgb, var(--mod-bar) 50%, transparent); }
+.after-note { display: flex; gap: 10px; align-items: flex-start; border-radius: 18px; padding: 11px 14px; }
+.after-note svg { flex: none; width: 20px; height: 20px; color: var(--hum-fg); stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.m3-ver b, .pot-h b, .after-box b { font-family: var(--f-title); font-weight: 500; font-size: 1.08rem; }
+.m3-ver.go b, .pot-box.due .pot-h b { color: var(--seco-fg); }
+.m3-ver.ok b { color: var(--mod-fg); }
+.m3-ver.wet b, .after-box b { color: var(--hum-fg); }
+.m3-ver.go svg { color: var(--seco-bar); } .m3-ver.ok svg { color: var(--mod-fg); } .m3-ver.wet svg { color: var(--hum-bar); }
+.pot-i svg { color: var(--hum-bar); }
+
+/* Botones de la maceta: grandes, con relieve, y el elegido en verde */
+.pot-sec { margin: 18px 0 2px; font-family: var(--f-title); font-weight: 500; font-size: 1.12rem; line-height: 1.2; }
+.seg-b { border-radius: 18px; transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease; }
+.seg-b:active { transform: scale(0.97); box-shadow: none; }
+.seg-b[aria-pressed="true"] { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, var(--c1)), color-mix(in srgb, var(--accent) 10%, var(--c2))); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent), var(--sh); color: var(--mod-fg); }
+
+/* Resultado: número grande con el color de su rango, etiqueta y escala */
+.m3-big { font-size: 4.2rem; letter-spacing: -0.03em; }
+.m3-big span { margin-left: 2px; font-size: 0.5em; font-weight: 600; }
+.m3-big.seco { color: var(--hb-seco); } .m3-big.mod { color: var(--hb-mod); } .m3-big.hum { color: var(--hb-hum); }
+.m3-word { display: inline-block; margin: 8px 0 0; padding: 4px 14px; border-radius: 999px; font-size: 0.92rem; letter-spacing: 0.02em; }
+.m3-word.seco { color: var(--seco-fg); background: var(--seco-bg); }
+.m3-word.mod { color: var(--mod-fg); background: var(--mod-bg); }
+.m3-word.hum { color: var(--hum-fg); background: var(--hum-bg); }
+.m3-scale { max-width: 300px; margin: 16px auto 0; }
+.m3-sc-b { position: relative; display: grid; grid-template-columns: 20fr 30fr 50fr; gap: 3px; height: 8px; }
+.m3-sc-b i { border-radius: 8px; opacity: 0.3; }
+.m3-sc-b i.on { opacity: 1; }
+.m3-sc-b i.seco { background: var(--hb-seco); } .m3-sc-b i.mod { background: var(--hb-mod); } .m3-sc-b i.hum { background: var(--hb-hum); }
+.m3-sc-b b { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; box-sizing: border-box; border-radius: 50%; background: var(--c1); border: 4px solid var(--k, var(--muted)); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); animation: m3Mark 0.6s ease-out backwards 0.1s; }
+.m3-scale.seco { --k: var(--hb-seco); } .m3-scale.mod { --k: var(--hb-mod); } .m3-scale.hum { --k: var(--hb-hum); }
+@keyframes m3Mark { from { left: 0; opacity: 0; } }
+.m3-sc-l { display: grid; grid-template-columns: 20fr 30fr 50fr; gap: 3px; margin-top: 6px; font-size: 0.7rem; color: var(--muted); }
+.m3-sc-l span { text-align: center; }
+.m3-pts { margin: 10px 0 16px; }
+.m3-act .m3-ver { margin-top: 4px; }
+.m3-act .inst-btn, .m3-res > .inst-btn { margin-top: 4px; }
+.m3-later { color: var(--muted); font-weight: 500; }
+
+/* Dibujo de la maceta con base suave */
+.m3-pot { padding: 6px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 70%); }
+
+/* Ficha: "Falta la primera medición" */
+.first-box { margin: 14px 0 0; border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.fb-h { display: flex; gap: 12px; align-items: flex-start; }
+.fi .first-ic, .first-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 14px; color: #fff; background: linear-gradient(145deg, #c9964f, #8f6126); box-shadow: 0 4px 10px -3px rgba(143, 97, 38, 0.6); }
+.fi .first-ic svg { color: #fff; stroke: #fff; }
+.first-ic svg, .first-box .inst-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.first-box b { display: block; font-family: var(--f-title); font-weight: 500; font-size: 1.1rem; line-height: 1.25; }
+.first-box .fb-h span { display: block; margin-top: 2px; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
+.first-box .inst-btn { margin-top: 14px; }
+
+/* Cuenta: "Revisa tu correo" */
+.auth-sent { text-align: center; }
+.sent-ic { display: inline-grid; place-items: center; width: 58px; height: 58px; margin: 2px 0 10px; border-radius: 20px; color: var(--mod-fg); background: var(--mod-bg); }
+.sent-ic svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.auth-sent .sent-steps { margin: 6px 0 12px; text-align: left; }
+.auth-sent .auth-h { margin: 0 0 4px; }

@@ -16,6 +16,7 @@
   var sb = null, libP = null, root = null, session = null;
   var loading = true, offline = false, recovery = false, cleaned = false;
   var mode = fromRecovery ? "forgot" : "in", emailVal = "", note = null;
+  var sentTo = null; // correo al que se mandó el enlace para confirmar la cuenta (muestra "Revisa tu correo")
   if (linkExpired) note = { t: "err", m: "El enlace venció o ya se usó. Pide uno nuevo." };
 
   function loadLib() {
@@ -90,7 +91,21 @@
     if (loading) { root.innerHTML = '<div class="card auth"><p class="auth-msg">Cargando…</p></div>'; return; }
     if (session && recovery) return viewNewPass();
     if (session) return viewAccount();
+    if (sentTo) return viewSent();
     return viewOut();
+  }
+
+  // Después de crear la cuenta: tarjeta con los pasos para confirmarla por correo
+  function viewSent() {
+    var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+    root.innerHTML =
+      '<div class="card auth auth-sent"><span class="sent-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/></svg></span>' +
+      '<h2 class="auth-t">Revisa tu correo</h2><p class="auth-s">Te enviamos un enlace a <b>' + esc(sentTo) + '</b> para confirmar tu cuenta.</p>' +
+      '<ol class="msteps sent-steps"><li>Abre el correo de EVA.</li><li>Toca el enlace para confirmar tu cuenta.</li><li>Vuelve a EVA y entra con tu correo y contraseña.</li></ol>' +
+      '<p class="auth-h">Si no llega en unos minutos, revisa la carpeta de spam.</p>' +
+      '<button class="inst-btn" type="button" data-act="sent-ok"><span>YA CONFIRMÉ</span></button>' +
+      '<button class="id-alt" type="button" data-act="sent-back">Usar otro correo</button></div>';
+    bind();
   }
 
   function viewOut() {
@@ -139,6 +154,8 @@
       b.addEventListener("click", function () {
         var a = b.getAttribute("data-act"), e = root.querySelector("input[name=email]"); if (e) emailVal = e.value;
         if (a === "forgot") { mode = "forgot"; render(); }
+        else if (a === "sent-ok") { emailVal = sentTo || emailVal; sentTo = null; mode = "in"; render(); }
+        else if (a === "sent-back") { sentTo = null; mode = "up"; render(); }
         else if (a === "back") { mode = "in"; render(); }
         else if (a === "retry") { offline = false; loading = true; render(); client().catch(function () { offline = true; loading = false; render(); }); }
         else if (a === "out") { sb.auth.signOut().then(function () { session = null; recovery = false; mode = "in"; document.body.classList.remove("eva-logged"); render(); }); }
@@ -161,7 +178,7 @@
     } else if (kind === "up") {
       sb.auth.signUp({ email: email, password: pass, options: { emailRedirectTo: BASE + "?cuenta=1" } }).then(function (r) {
         done(); if (r.error) return setNote(form, "err", tr(r.error));
-        if (!r.data.session) setNote(form, "ok", "Te enviamos un correo. Ábrelo y toca el enlace para confirmar tu cuenta; después vuelve a EVA y entra con tu correo y contraseña. Si no llega, revisa el spam.");
+        if (!r.data.session) { sentTo = email; render(); }
       }).catch(function (e) { done(); setNote(form, "err", tr(e)); });
     } else if (kind === "forgot") {
       sb.auth.resetPasswordForEmail(email, { redirectTo: BASE + "?recuperar=1" }).then(function (r) {
