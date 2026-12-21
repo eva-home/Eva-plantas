@@ -177,7 +177,8 @@
     getClient().then(function (c) {
       return Promise.all([
         fetchAll(c, "user_plants", "id,species,nickname,photo_path,created_at", "created_at", true),
-        fetchAll(c, "readings", "id,plant_id,moisture,measured_at,source,note", "measured_at", false),
+        // "*": trae también "points" (los 3 valores de Medir humedad) si la columna ya existe; si no existe, no falla
+        fetchAll(c, "readings", "*", "measured_at", false),
         fetchAll(c, "waterings", "id,plant_id,watered_at,note", "watered_at", false)
       ]);
     }).then(function (rs) {
@@ -461,7 +462,7 @@
       '<div class="prow"><span class="gchip ' + u.t + '">' + E(u.l) + '</span></div></div></div>' + barHTML(sp, ringOf(p, u), u, true) +
       (u.sin ? notaHTML(sp) : estLine(es) + estWhy(es, u.gen)) +
       '<div class="fi-acts"><button class="inst-btn" type="button" data-a="fwater">' + DROP + '<span>Regar</span></button>' +
-      '<button class="btn2" type="button" data-a="register">' + (u.sin ? PLUS + '<span>Con nota</span>' : GAUGE + '<span>Medir</span>') + '</button></div>' +
+      '<button class="btn2" type="button" data-a="register">' + (u.sin ? PLUS + '<span>Con nota</span>' : GAUGE + '<span>Medir humedad</span>') + '</button></div>' +
       '<div class="fi-secs">' +
       (u.sin ? '' : sec("graf", "Gráfico de humedad", grafSub, graf)) +
       sec("hist", "Historial", nAll ? nAll + (nAll === 1 ? " registro" : " registros") : "Sin registros", histHTML(sp, rs, ws, u.gen)) +
@@ -483,7 +484,8 @@
     h += '<ul class="hist">' + all.slice(0, shown).map(function (e) {
       if (e.k === "w") return '<li class="hrow"><span class="hico w">' + DROP + '</span><div class="hmain"><b>Riego</b><div class="hsub">' + E(full(e.t)) + '</div>' + (e.x.note ? '<div class="hnote">' + E(e.x.note) + '</div>' : "") + '</div><button class="hdel" type="button" aria-label="Eliminar este riego" data-a="delw" data-id="' + E(e.x.id) + '">×</button></li>';
       var m = +e.x.moisture, tag = m < sp[2] ? "bajo el rango" : (m > sp[3] ? "sobre el rango" : "en rango");
-      return '<li class="hrow"><span class="hico r">' + GAUGE + '</span><div class="hmain"><b>Humedad ' + pct(m) + '%</b>' + (gen ? '' : ' <span class="hok">· ' + tag + '</span>') + '<div class="hsub">' + E(full(e.t)) + (e.x.source === "sensor" ? " · Sensor" : " · Medida con tu medidor") + '</div>' + (e.x.note ? '<div class="hnote">' + E(e.x.note) + '</div>' : "") + '</div><button class="hdel" type="button" aria-label="Eliminar esta medición" data-a="delr" data-id="' + E(e.x.id) + '">×</button></li>';
+      var pts = e.x.points && e.x.points.length ? " · Promedio de " + e.x.points.length + " puntos: " + e.x.points.map(function (v) { return pct(+v); }).join(" · ") + " %" : "";
+      return '<li class="hrow"><span class="hico r">' + GAUGE + '</span><div class="hmain"><b>Humedad ' + pct(m) + '%</b>' + (gen ? '' : ' <span class="hok">· ' + tag + '</span>') + '<div class="hsub">' + E(full(e.t)) + (e.x.source === "sensor" ? " · Sensor" : pts || " · Medida con tu medidor") + '</div>' + (e.x.note ? '<div class="hnote">' + E(e.x.note) + '</div>' : "") + '</div><button class="hdel" type="button" aria-label="Eliminar esta medición" data-a="delr" data-id="' + E(e.x.id) + '">×</button></li>';
     }).join("") + "</ul>";
     if (all.length > shown) {
       var rest = all.length - shown;
@@ -784,7 +786,7 @@
       '<label class="auth-l">Nota (opcional)<input class="auth-i" name="n" maxlength="300" autocomplete="off" placeholder="Ej: con abono, hojas caídas"></label>' +
       '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit"><span>GUARDAR</span></button></form>');
     var f = box.querySelector("form"), pctBox = box.querySelector(".rg-pct"), range = box.querySelector(".rg-range");
-    var pasos = document.querySelector(".measure .steps"); if (pasos) box.querySelector(".rg-how .panel").appendChild(pasos.cloneNode(true));
+    var pasos = document.querySelector(".measure .m-body"); if (pasos) box.querySelector(".rg-how .panel").appendChild(pasos.cloneNode(true));
     range.addEventListener("input", function () { f.m.value = range.value; });
     f.m.addEventListener("input", function () { var n = parseFloat(f.m.value.replace(",", ".")); if (n >= 0 && n <= 100) range.value = n; });
     f.mm.addEventListener("change", function () { pctBox.hidden = !f.mm.checked; });
@@ -843,6 +845,94 @@
     reads[id].sort(function (a, b) { return new Date(b.measured_at) - new Date(a.measured_at); });
   }
 
+  // ---------- Medir humedad en 3 puntos ----------
+  // Pide los 3 valores uno por uno y guarda el promedio como UNA medición en "readings" (la misma tabla del historial y la estimación).
+  // Los 3 valores van en la columna "points" si existe (ver supabase-mediciones.sql); si aún no existe, se guarda solo el promedio.
+  var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5l10 -10"/></svg>';
+  // El mismo dibujo de la guía "Cómo medir correctamente", con el punto que toca resaltado
+  function potSVG(st) {
+    var src = document.querySelector(".measure .pot"); if (!src) return "";
+    var s = src.cloneNode(true); s.removeAttribute("role"); s.removeAttribute("aria-label"); s.setAttribute("aria-hidden", "true");
+    var g = s.querySelectorAll(".pt");
+    for (var i = 0; i < g.length; i++) g[i].setAttribute("class", "pt" + (st[i] ? " " + st[i] : ""));
+    return s.outerHTML;
+  }
+  // Escala del medidor: menos de 20 % seco, de 20 a 50 % medio, más de 50 % húmedo
+  function palabra(v) { return v < 20 ? ["Seco", "seco"] : (v <= 50 ? ["Medio", "mod"] : ["Húmedo", "hum"]); }
+  function insertReading(c, row) {
+    return c.from("readings").insert(row).select().single().then(function (r) {
+      var er = r.error;
+      if (er && row.points && (er.code === "PGRST204" || /points/i.test(er.message || ""))) {
+        var sin = {}; for (var k in row) if (k !== "points") sin[k] = row[k];
+        return c.from("readings").insert(sin).select().single();
+      }
+      return r;
+    });
+  }
+  function sheetMeasure(id) {
+    var p = findPlant(id); if (!p) return;
+    var sp = spOf(p), gen = general(p), mn = sp[2], mx = sp[3], vals = [], i = 0;
+    var rng = (gen ? "rango general" : "rango ideal") + " (" + mn + "–" + mx + "%)";
+    var box = openSheet('<h2 class="sh-t">Medir humedad</h2><p class="auth-s">' + E(p.nickname || p.species) + ' · ' + (gen ? 'rango general' : 'rango ideal') + ' <b>' + mn + '–' + mx + '%</b></p><div class="m3"></div>');
+    var body = box.querySelector(".m3");
+    function ask() {
+      var st = [0, 1, 2].map(function (k) { return k < i ? "ok" : (k === i ? "on" : "wait"); });
+      var chips = [0, 1, 2].map(function (k) { return '<li class="' + st[k] + '">Punto ' + (k + 1) + (k < i ? ": " + pct(vals[k]) + "%" : "") + '</li>'; }).join("");
+      var tip = i === 0
+        ? "Introduce el medidor a 8 cm de profundidad, entre el tallo y el borde (nunca pegado al borde), y toca el botón del sensor."
+        : "Retíralo, limpia la punta y mide en otro punto, como muestra el dibujo. No uses el mismo hoyo.";
+      body.innerHTML = '<div class="m3-pot">' + potSVG(st) + '</div><ol class="m3-chips" aria-hidden="true">' + chips + '</ol>' +
+        '<form novalidate><p class="m3-step">Punto ' + (i + 1) + ' de 3</p><p class="m3-tip">' + tip + '</p>' +
+        '<label class="auth-l">¿Qué marca tu medidor? (%)<input class="auth-i rg-num" name="v" type="text" inputmode="decimal" autocomplete="off" placeholder="0 a 100"></label>' +
+        '<p class="auth-msg" role="status" aria-live="polite"></p>' +
+        '<button class="inst-btn" type="submit"><span>' + (i < 2 ? "SIGUIENTE PUNTO" : "VER RESULTADO") + '</span></button>' +
+        (i ? '<button class="id-alt" type="button" data-x="prev">Corregir el punto ' + i + '</button>'
+           : '<button class="id-alt" type="button" data-x="other">Anotar un solo valor, con riego o en otra fecha</button>') + '</form>';
+      var f = body.querySelector("form"), inp = f.querySelector("[name=v]");
+      if (vals[i] != null) inp.value = pct(vals[i]);
+      f.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var raw = inp.value.trim().replace(",", "."), n = raw === "" ? NaN : Number(raw);
+        if (!isFinite(n) || n < 0 || n > 100) { msgIn(f, "Escribe un número entre 0 y 100."); inp.focus(); return; }
+        vals[i] = Math.round(n * 10) / 10;
+        if (i < 2) { i++; ask(); } else result();
+      });
+      var pv = f.querySelector('[data-x="prev"]'); if (pv) pv.addEventListener("click", function () { i--; ask(); });
+      var ot = f.querySelector('[data-x="other"]'); if (ot) ot.addEventListener("click", function () { sheetRegister(id, { measure: true }); });
+    }
+    function result() {
+      var avg = Math.round((vals[0] + vals[1] + vals[2]) / 3 * 10) / 10, w = palabra(avg), saved = false;
+      var ver = avg < mn ? ["go", DROP, "Toca regar", "El promedio está bajo su " + rng + "."]
+        : avg > mx ? ["wet", DROP, "No riegues todavía", "Está sobre su " + rng + ". Deja que la tierra se seque un poco."]
+        : ["ok", CHECK, "No hace falta regar", "Está dentro de su " + rng + "."];
+      if (gen) ver[3] += " Esta especie no está en el catálogo: es una referencia general.";
+      body.innerHTML = '<div class="m3-res"><p class="m3-big">' + pct(avg) + '%</p><p class="m3-word ' + w[1] + '">' + w[0] + '</p>' +
+        '<p class="m3-pts">Promedio de ' + vals.map(pct).join(" · ") + ' %</p>' +
+        '<div class="m3-ver ' + ver[0] + '">' + ver[1] + '<div><b>' + ver[2] + '</b><span>' + E(ver[3]) + '</span></div></div>' +
+        '<p class="auth-msg" role="status" aria-live="polite"></p>' +
+        '<button class="inst-btn" type="button" data-x="done"><span>LISTO</span></button>' +
+        '<button class="id-alt" type="button" data-x="again">Medir de nuevo</button></div>';
+      var btn = body.querySelector('[data-x="done"]'), m = body.querySelector(".auth-msg");
+      var row = { plant_id: id, moisture: avg, measured_at: new Date().toISOString(), points: vals.slice() };
+      function save() {
+        m.className = "auth-msg"; m.textContent = "Guardando…"; lock(btn, true);
+        getClient().then(function (c) { return insertReading(c, row); }).then(function (r) {
+          if (r.error) throw r.error;
+          addRead(id, r.data); saved = true; render();
+          m.className = "auth-msg ok"; m.textContent = "Guardado en el historial."; lock(btn, false);
+          btn.querySelector("span").textContent = "LISTO";
+        }).catch(function (er) {
+          m.className = "auth-msg err"; m.textContent = "No se guardó (" + errText(er) + "). Toca Reintentar."; lock(btn, false);
+          btn.querySelector("span").textContent = "REINTENTAR";
+        });
+      }
+      btn.addEventListener("click", function () { if (saved) closeSheet(); else save(); });
+      body.querySelector('[data-x="again"]').addEventListener("click", function () { vals = []; i = 0; ask(); });
+      save();
+    }
+    ask();
+  }
+
   function addWater(id, row) {
     (waters[id] = waters[id] || []).push(row);
     waters[id].sort(function (a, b) { return new Date(b.watered_at) - new Date(a.watered_at); });
@@ -862,7 +952,7 @@
       if (r.error) throw r.error;
       addWater(id, r.data); render();
       var acts = [{ l: "Deshacer riego", fn: function () { undoWater(id, r.data.id); } }];
-      if (!sinSensor(spOf(p))) acts.unshift({ l: "Anotar humedad", fn: function () { sheetRegister(id, { measure: true }); } });
+      if (!sinSensor(spOf(p))) acts.unshift({ l: "Anotar humedad", fn: function () { sheetMeasure(id); } });
       toast("Riego guardado: " + (p.nickname || p.species), acts);
     }).catch(function (er) { lock(btn, false); fail(er); });
   }
@@ -957,8 +1047,8 @@
       else if (k === "back") backToList();
       else if (k === "fwater") quickWater(curId, a);
       else if (k === "qwater") quickWater(a.getAttribute("data-id"), a);
-      else if (k === "qmeasure") sheetRegister(a.getAttribute("data-id"), { measure: true });
-      else if (k === "register") sheetRegister(curId);
+      else if (k === "qmeasure") sheetMeasure(a.getAttribute("data-id"));
+      else if (k === "register") { if (sinSensor(spOf(findPlant(curId)))) sheetRegister(curId); else sheetMeasure(curId); }
       else if (k === "zoom") zoomPhoto(a);
       else if (k === "histmore") {
         var n = (secs[curId] && secs[curId].histN) || HIST_FIRST;

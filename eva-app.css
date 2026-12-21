@@ -531,3 +531,49 @@ body .pcard { padding: 14px; }
 .enter .hb-m, .go-left .hb-m, .go-right .hb-m { animation: hbMarca 0.6s ease-out backwards; }
 @keyframes hbZona { from { transform: scaleX(0); } }
 @keyframes hbMarca { from { left: 0; opacity: 0; } }
+
+/* Maceta vista desde arriba (guía "Cómo medir" y "Medir humedad"): colores fijos, se ve igual en claro y oscuro */
+.pot { display: block; width: 100%; height: auto; }
+.pot-rim { fill: #c58457; stroke: #a7663e; stroke-width: 2; }
+.pot-soil { fill: #6e4c35; }
+.pot-grain { fill: #8f6a4c; }
+.pot-zone { fill: none; stroke: #f3e7cf; stroke-width: 1.4; stroke-dasharray: 3 4; opacity: 0.6; }
+.pot-leaf { fill: #6f9a5d; }
+.pot-vein { fill: none; stroke: #4b7040; stroke-width: 1.2; stroke-linecap: round; }
+.pot-stem { fill: #4b7040; }
+.pt-c { fill: #fbf6ec; stroke: #3a5733; stroke-width: 2; }
+.pt-h { fill: none; stroke: #e2b878; stroke-width: 2.5; opacity: 0; }
+.pt text { fill: #1f2a22; font: 700 12px Inter, -apple-system, BlinkMacSystemFont, sans-serif; }
+.pt.on .pt-c { fill: #c9964f; stroke: #fff; }
+.pt.on .pt-h { opacity: 0.9; }
+.pt.ok .pt-c { fill: #3a5733; stroke: #fbf6ec; }
+.pt.on text, .pt.ok text { fill: #fff; }
+.pt.wait { opacity: 0.55; }
+@media (prefers-reduced-motion: no-preference) {
+  .pt.on .pt-h { transform-box: fill-box; transform-origin: center; animation: ptPulse 1.6s ease-out infinite; }
+}
+@keyframes ptPulse { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.8); opacity: 0; } }
+
+/* Medir humedad en 3 puntos */
+.m3-pot { width: 168px; margin: 0 auto 10px; }
+.m3-chips { list-style: none; display: flex; justify-content: center; gap: 6px; margin: 0 0 12px; padding: 0; }
+.m3-chips li { padding: 4px 10px; border-radius: 999px; background: var(--track); color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.m3-chips li.ok { background: var(--mod-bg); color: var(--mod-fg); font-weight: 600; }
+.m3-chips li.on { color: var(--fg); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--gold); }
+.m3-step { margin: 0 0 4px; text-align: center; font-family: var(--f-title); font-weight: 500; font-size: 1.2rem; line-height: 1.2; }
+.m3-tip { margin: 0 0 14px; text-align: center; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
+.m3 .rg-num { margin-top: 6px; }
+.m3 .inst-btn:disabled { cursor: default; }
+.m3-res { text-align: center; }
+.m3-big { margin: 4px 0 0; font-size: 3.6rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.m3-word { margin: 6px 0 0; font-weight: 700; font-size: 1.1rem; }
+.m3-word.seco { color: var(--hb-seco); } .m3-word.mod { color: var(--hb-mod); } .m3-word.hum { color: var(--hb-hum); }
+.m3-pts { margin: 4px 0 16px; color: var(--muted); font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+.m3-ver { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 12px; padding: 12px 14px; text-align: left; border-radius: 16px; background: var(--field); border: 1.5px solid var(--line); }
+.m3-ver svg { flex: none; width: 24px; height: 24px; margin-top: 1px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.m3-ver b { display: block; font-size: 1.02rem; line-height: 1.3; }
+.m3-ver span { display: block; margin-top: 2px; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
+.m3-ver.go { border-color: var(--hb-seco); } .m3-ver.go svg { color: var(--hb-seco); }
+.m3-ver.ok { border-color: var(--hb-z); } .m3-ver.ok svg { color: var(--hb-mod); }
+.m3-ver.wet { border-color: var(--hb-hum); } .m3-ver.wet svg { color: var(--hb-hum); }
+.m3-res .auth-msg { text-align: center; }
