@@ -1,6 +1,6 @@
 // Service worker de EVA Plantas: permite abrir la guía sin internet.
 // Cuando agregues plantas o cambies algo, sube el número de VERSION para renovar el caché.
-var VERSION = "eva-plantas-v20";
+var VERSION = "eva-plantas-v21";
 var SHELL = ["./", "index.html", "logo.png", "logo-eva.png", "logo-eva-oscuro.png", "manifest.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "fonts/fraunces-medium-latin.woff2", "sensor-full.png", "sensor-head.png", "eva-app.css", "eva-app.js", "eva-especies.js", "eva-config.js", "eva-auth.js", "eva-plantas.js", "eva-estimar.js", "eva-push.js"];
 
 self.addEventListener("install", function (e) {

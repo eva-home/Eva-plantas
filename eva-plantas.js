@@ -421,7 +421,7 @@
     if (s) { s.value = query; s.addEventListener("input", function () { query = s.value; paintList(); }); }
     paintList();
     if (window.EvaPush) EvaPush.mount($("evaPushBox"));
-    if (listY) { var y = listY; listY = 0; window.scrollTo(0, y); }
+    if (listY) { var y = listY; listY = 0; pageTo(y); }
   }
   // Solo la lista de tarjetas: al escribir en el buscador no se toca el campo, así no se pierde el foco
   function paintList() {
@@ -528,11 +528,11 @@
 
   // ---------- hojas (diálogos desde abajo) ----------
   function openSheet(html) {
-    var swap = !!document.querySelector(".eva-sheet"); // si ya había una hoja abierta, la nueva aparece sin volver a subir
-    closeSheet();
+    var old = document.querySelector(".eva-sheet"), swap = !!old; // si ya había una hoja abierta, la nueva aparece sin volver a subir
+    if (old) old.remove();
     var o = document.createElement("div"); o.className = "eva-sheet" + (swap ? " swap" : "");
     o.innerHTML = '<div class="eva-sheet-bg"></div><div class="eva-sheet-box" role="dialog" aria-modal="true">' + html + "</div>";
-    document.body.appendChild(o); document.body.classList.add("eva-lock");
+    document.body.appendChild(o); lockPage();
     o.querySelector(".eva-sheet-bg").addEventListener("click", closeSheet);
     var bx = o.querySelector(".eva-sheet-box"), y0 = null, dy = 0;
     bx.addEventListener("touchstart", function (e) { var t = e.touches[0]; y0 = bx.scrollTop <= 0 && t.clientY - bx.getBoundingClientRect().top < 56 ? t.clientY : null; dy = 0; }, { passive: true });
@@ -540,7 +540,40 @@
     bx.addEventListener("touchend", function () { if (y0 == null) return; y0 = null; if (dy > 110) closeSheet(); else bx.style.transform = ""; });
     return bx;
   }
-  function closeSheet() { var o = document.querySelector(".eva-sheet"); if (o) o.remove(); document.body.classList.remove("eva-lock"); }
+  function closeSheet() { var o = document.querySelector(".eva-sheet"); if (o) o.remove(); unlockPage(); }
+
+  // Con una hoja abierta, la página de atrás queda fija (en iPhone "overflow: hidden" no basta) y al cerrar vuelve al mismo lugar.
+  // lockOff: dónde empieza la página en la pantalla sin desplazar (incluye el margen de la muesca).
+  var lockY = null, lockOff = 0;
+  function lockPage() {
+    if (lockY != null) return;
+    var b = document.body, y = window.pageYOffset || 0;
+    lockOff = b.getBoundingClientRect().top + y; lockY = y;
+    b.style.top = (lockOff - y) + "px"; b.classList.add("eva-lock");
+  }
+  function unlockPage() {
+    if (lockY == null) return;
+    var y = lockY; lockY = null;
+    document.body.classList.remove("eva-lock"); document.body.style.top = "";
+    window.scrollTo(0, y);
+  }
+  // Teclado numérico: en iPhone no trae tecla "Siguiente", así que el botón del formulario se deja a la vista sobre el teclado.
+  // focus: abre el teclado de inmediato (al pasar de un punto al siguiente sigue abierto, sin volver a tocar el campo).
+  function keepBtn(f, inp, focus) {
+    var btn = f.querySelector(".inst-btn"), t = null, vv = window.visualViewport;
+    function show() {
+      clearTimeout(t);
+      t = setTimeout(function () { if (document.activeElement === inp && btn && btn.scrollIntoView) btn.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, 320);
+    }
+    inp.addEventListener("focus", show);
+    if (vv) vv.addEventListener("resize", function rs() { if (!document.body.contains(inp)) return vv.removeEventListener("resize", rs); if (document.activeElement === inp) show(); });
+    if (focus) { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }
+  }
+  // Mover la página: si hay una hoja abierta, se guarda para cuando se cierre
+  function pageTo(y) {
+    if (lockY == null) return window.scrollTo(0, y);
+    lockY = y; document.body.style.top = (lockOff - y) + "px";
+  }
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
   function msgIn(box, m) { var p = box.querySelector(".auth-msg"); if (p) { p.className = "auth-msg err"; p.textContent = m; } }
   function lock(btn, on) { if (btn) { btn.disabled = on; btn.style.opacity = on ? "0.6" : ""; } }
@@ -803,13 +836,14 @@
       (usesPot(p) && riegoTxt(p) ? '<div class="pot-box rg-riego"' + (opt.water ? "" : " hidden") + '><div class="pot-h"><b>Cómo regar</b></div><p class="pot-tags">' + E(potTags(p)) + '</p>' + riegoHTML(p) + '</div>' : '') +
       '<label class="rg-opt"' + (sin ? " hidden" : "") + '><input type="checkbox" name="mm"' + (opt.measure ? " checked" : "") + '><span class="rg-box" aria-hidden="true"></span><span class="rg-l">' + GAUGE + 'Medí la humedad</span></label>' +
       '<div class="rg-pct"' + (opt.measure ? "" : " hidden") + '><details class="more rg-how"><summary>¿Cómo medir correctamente?</summary><div class="panel"></div></details>' +
-      '<label class="auth-l">Humedad que marca tu medidor (%)<input class="auth-i rg-num" name="m" type="text" inputmode="decimal" autocomplete="off" placeholder="55"></label>' +
+      '<label class="auth-l">Humedad que marca tu medidor (%)<input class="auth-i rg-num" name="m" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="55"></label>' +
       '<input class="rg-range" type="range" min="0" max="100" step="1" value="50" aria-label="Deslizar para elegir la humedad"></div>' +
       '<p class="rg-when">Fecha: <b>Ahora</b> · <button class="rg-link" type="button" data-x="when">Cambiar fecha</button></p>' +
       '<label class="auth-l rg-t" hidden>Fecha y hora<input class="auth-i" name="t" type="datetime-local" value="' + t0 + '" max="' + localInput(new Date(Date.now() + 6e4)) + '"></label>' +
       '<label class="auth-l">Nota (opcional)<input class="auth-i" name="n" maxlength="300" autocomplete="off" placeholder="Ej: con abono, hojas caídas"></label>' +
       '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit"><span>GUARDAR</span></button></form>');
     var f = box.querySelector("form"), pctBox = box.querySelector(".rg-pct"), range = box.querySelector(".rg-range");
+    if (f.querySelector("[name=m]")) keepBtn(f, f.querySelector("[name=m]"), false);
     var pasos = document.querySelector(".measure .m-body"); if (pasos) box.querySelector(".rg-how .panel").appendChild(pasos.cloneNode(true));
     range.addEventListener("input", function () { f.m.value = range.value; });
     f.m.addEventListener("input", function () { var n = parseFloat(f.m.value.replace(",", ".")); if (n >= 0 && n <= 100) range.value = n; });
@@ -930,7 +964,7 @@
     var body = box.querySelector(".m3");
     function pane(html) { body.innerHTML = '<div class="m3-pane' + (dir < 0 ? " back" : "") + '">' + html + '</div>'; }
     function setFlow(n) { var fl = box.querySelector(".flow"); if (fl) fl.outerHTML = flowHTML(n); }
-    function ask() {
+    function ask(focus) {
       var st = [0, 1, 2].map(function (k) { return k < i ? "ok" : (k === i ? "on" : "wait"); });
       var chips = [0, 1, 2].map(function (k) { return '<li class="' + st[k] + '">Punto ' + (k + 1) + (k < i ? ": " + pct(vals[k]) + "%" : "") + '</li>'; }).join("");
       var tip = i === 0
@@ -938,7 +972,7 @@
         : "Retíralo, limpia la punta y mide en otro punto, como muestra el dibujo. No uses el mismo hoyo.";
       pane('<div class="m3-pot">' + potSVG(st) + '</div><ol class="m3-chips" aria-hidden="true">' + chips + '</ol>' +
         '<form novalidate><p class="m3-step">Punto ' + (i + 1) + ' de 3</p><p class="m3-tip">' + tip + '</p>' +
-        '<label class="auth-l">¿Qué marca tu medidor? (%)<input class="auth-i rg-num" name="v" type="text" inputmode="decimal" autocomplete="off" placeholder="0 a 100"></label>' +
+        '<label class="auth-l">¿Qué marca tu medidor? (%)<input class="auth-i rg-num" name="v" type="text" inputmode="decimal" enterkeyhint="' + (i < 2 ? "next" : "done") + '" autocomplete="off" placeholder="0 a 100"></label>' +
         '<p class="auth-msg" role="status" aria-live="polite"></p>' +
         '<button class="inst-btn" type="submit"><span>' + (i < 2 ? "SIGUIENTE PUNTO" : "VER RESULTADO") + '</span></button>' +
         (i ? '<button class="id-alt" type="button" data-x="prev">Corregir el punto ' + i + '</button>'
@@ -946,14 +980,15 @@
         (first ? '<button class="id-alt m3-later" type="button" data-x="later">Medir más tarde</button>' : '') + '</form>');
       var f = body.querySelector("form"), inp = f.querySelector("[name=v]");
       if (vals[i] != null) inp.value = pct(vals[i]);
+      keepBtn(f, inp, focus);
       f.addEventListener("submit", function (e) {
         e.preventDefault();
         var raw = inp.value.trim().replace(",", "."), n = raw === "" ? NaN : Number(raw);
         if (!isFinite(n) || n < 0 || n > 100) { msgIn(f, "Escribe un número entre 0 y 100."); inp.focus(); return; }
         vals[i] = Math.round(n * 10) / 10; dir = 1;
-        if (i < 2) { i++; ask(); } else result();
+        if (i < 2) { i++; ask(true); } else result();
       });
-      on(f, "prev", function () { i--; dir = -1; ask(); });
+      on(f, "prev", function () { i--; dir = -1; ask(true); });
       on(f, "other", function () { sheetRegister(id, { measure: true }); });
       on(f, "later", closeSheet);
     }
@@ -1237,13 +1272,13 @@
   function showFicha(id) {
     curId = id; view = "ficha"; secs[id] = {}; // cada vez que se abre, las secciones parten cerradas
     try { history.pushState({ evaFicha: 1 }, "", location.href); } catch (e) {}
-    render(); window.scrollTo(0, 0);
+    render(); pageTo(0);
   }
   function backToList() {
     if (history.state && history.state.evaFicha) history.back(); else { view = "list"; order = null; render(); }
   }
   // Al volver a la lista se recalcula el orden por urgencia (por si cambió algo en la ficha)
-  window.addEventListener("popstate", function () { if (view === "ficha") { view = "list"; order = null; render(); } });
+  window.addEventListener("popstate", function () { if (view === "ficha") { closeSheet(); view = "list"; order = null; render(); } });
 
   // Abrir una planta desde un aviso (toque en la notificación): ?planta=ID o mensaje del service worker
   function abrirPlanta(id) {
@@ -1252,7 +1287,7 @@
     if (loaded && findPlant(id)) {
       pendingPlant = null; closeSheet(); listY = 0; curId = id; view = "ficha";
       try { history.pushState({ evaFicha: 1 }, "", location.href); } catch (e) {}
-      render(); window.scrollTo(0, 0); askPot(id);
+      render(); pageTo(0); askPot(id);
     } else pendingPlant = id;
   }
   // Desde la identificación con Pl@ntNet (index.html): abre Mis plantas con la especie ya elegida.
@@ -1266,7 +1301,7 @@
       return;
     }
     if (view !== "list") { view = "list"; render(); }
-    window.scrollTo(0, 0);
+    pageTo(0);
     if (!blob) return sheetAddName(p);
     shrink(blob).then(function (b) { sheetAddName(p, b); }).catch(function () { sheetAddName(p); });
   }

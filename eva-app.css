@@ -139,7 +139,7 @@ body.eva-tabs { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 .hdel { flex: none; width: 34px; height: 34px; font-size: 1.3rem; line-height: 1; color: var(--muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
 .hdel:active { background: var(--plate); }
 
-.eva-lock { overflow: hidden; }
+.eva-lock { overflow: hidden; position: fixed; left: 0; right: 0; width: 100%; } /* "top" lo pone eva-plantas.js para que la página no salte */
 .eva-sheet { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
 .eva-sheet-bg { position: absolute; inset: 0; background: rgba(20, 16, 10, 0.5); animation: evaFade 0.2s ease; }
 .eva-sheet-box { position: relative; width: 100%; max-width: 560px; max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); color: var(--fg); border-radius: 22px 22px 0 0; padding: 20px 18px calc(20px + env(safe-area-inset-bottom, 0px)); animation: evaUp 0.25s ease; }
@@ -700,3 +700,13 @@ body .pcard { padding: 14px; }
 .sent-ic svg { width: 28px; height: 28px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .auth-sent .sent-steps { margin: 6px 0 12px; text-align: left; }
 .auth-sent .auth-h { margin: 0 0 4px; }
+
+/* ===== Sensación de app en el teléfono ===== */
+/* Android en el navegador: tirar hacia abajo no recarga la página (se perdería una medición a medias). iPhone: sin rebote de la página entera */
+html, body { overscroll-behavior-y: none; }
+/* Detrás de una hoja abierta, arrastrar el fondo oscuro no mueve nada */
+.eva-sheet-bg { touch-action: none; }
+/* Dos toques rápidos en un botón no acercan la página (pellizcar para hacer zoom sigue funcionando) */
+button, a, label, summary, input, select, textarea, [role="button"], .chip, .eva-sheet-box { touch-action: manipulation; }
+/* Mantener el dedo en un botón o tarjeta no selecciona su texto ni abre el menú de la imagen (los textos y campos sí se pueden copiar) */
+button, summary, [role="button"], .chip, .tab, .eva-tab, .seg-b, .g-card img, .pphoto img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
