@@ -426,7 +426,7 @@
   }
 
   function renderList() {
-    var h = '<button class="inst-btn g-add" type="button" data-a="add">' + PLUS + '<span>Agregar</span></button>';
+    var h = '<button class="inst-btn g-add" type="button" data-a="add" aria-label="Agregar planta">' + PLUS + '<span>Agregar</span></button>';
     if (!plants.length) {
       h += '<div class="card g-empty"><div class="g-leaf">' + LEAF + '</div><b>Aún no tienes plantas</b><p>Elige una del catálogo de EVA y empieza a llevar su historial de riegos y humedad.</p></div>';
     } else {
@@ -452,7 +452,7 @@
     list.forEach(function (p) { var k = grp[p.id] != null ? grp[p.id] : grpOf(urgOf(p)); grp[p.id] = k; cnt[k] = (cnt[k] || 0) + 1; });
     list.forEach(function (p, i) {
       var k = grp[p.id];
-      if (k !== g) { if (g > -1) h += '</div>'; g = k; h += '<h2 class="gl-h">' + GN[k] + '<span>' + cnt[k] + '</span></h2><div class="gl-grp">'; }
+      if (k !== g) { if (g > -1) h += '</div>'; g = k; h += '<h2 class="gl-h">' + GN[k] + ' <span>' + cnt[k] + '</span></h2><div class="gl-grp">'; }
       h += rowHTML(p, i);
     });
     box.innerHTML = h + '</div>';
@@ -1418,6 +1418,7 @@
       else if (k === "delw") { if (window.confirm("¿Eliminar este riego?")) removeRow("waterings", a.getAttribute("data-id"), curId, waters); }
       return;
     }
+    if (e.target.closest(".gl-a")) return; // el espacio entre Regar y Medir no abre la ficha
     var card = e.target.closest(".g-card"); if (card) openFicha(card.getAttribute("data-id"));
   });
   document.addEventListener("keydown", function (e) {

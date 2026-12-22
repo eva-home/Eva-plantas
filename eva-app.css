@@ -725,10 +725,10 @@ button, summary, [role="button"], .chip, .tab, .eva-tab, .seg-b, .g-card img, .p
 #evaAuth .auth-row .auth-h::after { content: " ·"; }
 #evaAuth .auth-row .auth-mail { font-size: inherit; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #evaAuth .auth-row .id-alt { font-size: 0.86rem; padding: 6px 0; min-height: 0; }
-.g-sum { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; margin: 0 0 12px; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
-.g-sum b { font-size: 0.95rem; }
-.g-sum.due b { color: var(--fg); }
-.g-sum span::before { content: "· "; }
+#evaGarden .g-sum, #evaGarden .g-sum.due { background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0; margin: 0 0 12px; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
+#evaGarden .g-sum b { font-size: 0.95rem; }
+#evaGarden .g-sum.due b { color: var(--fg); }
+#evaGarden .g-sum span::before { content: "· "; }
 
 /* Leyenda medida / estimada */
 .gl-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 2px 0 6px; font-size: 0.8rem; color: var(--muted); }
@@ -741,9 +741,10 @@ button, summary, [role="button"], .chip, .tab, .eva-tab, .seg-b, .g-card img, .p
 .gl-grp { border-bottom: 1px solid var(--line); }
 
 /* Fila */
-.gl-row.g-card { display: grid; grid-template-columns: 52px minmax(0, 1fr) 46px auto; align-items: center; gap: 12px; margin: 0; padding: 12px 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; animation: none; }
+.gl-row.g-card { display: grid; grid-template-columns: 52px minmax(0, 1fr) 56px auto; align-items: center; gap: 12px; margin: 0; padding: 12px 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; box-shadow: none; animation: none; }
 .gl-grp > .gl-row:first-child { border-top: 0; }
-.gl-row.g-card:active { transform: none; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.gl-row.g-card:active { transform: none; }
+.gl-row.g-card:active:not(:has(.gl-a:active)) { background: color-mix(in srgb, var(--accent) 6%, transparent); }
 .gl-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
 .gl-ph.pphoto { width: 52px; height: 52px; border-radius: 14px; }
 .gl-ph.pphoto svg { width: 22px; height: 22px; }
@@ -773,19 +774,22 @@ button, summary, [role="button"], .chip, .tab, .eva-tab, .seg-b, .g-card img, .p
 .gl-p { margin-top: 3px; font-size: 1rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gl-p small { font-size: 0.72rem; font-weight: 600; }
 .gl-p.none { color: var(--muted); font-weight: 600; }
-.gl-k { font-size: 0.68rem; line-height: 1.1; color: var(--muted); }
+.gl-k { font-size: 0.78rem; line-height: 1.1; color: var(--muted); }
 
 /* Acciones */
-.gl-a { display: flex; gap: 6px; }
-.gl-b { display: grid; place-items: center; width: 42px; height: 42px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--field); color: var(--accent); cursor: pointer; touch-action: manipulation; transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background 120ms; }
+.gl-a { display: flex; gap: 4px; }
+.gl-b { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--field); color: var(--accent); cursor: pointer; touch-action: manipulation; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background 160ms cubic-bezier(0.23, 1, 0.32, 1); }
 .gl-b svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.gl-b:active { transform: scale(0.94); background: color-mix(in srgb, var(--accent) 12%, var(--field)); }
+.gl-b:active { transform: scale(0.97); background: color-mix(in srgb, var(--accent) 12%, var(--field)); }
 .gl-b:disabled { opacity: 0.5; }
-@media (prefers-reduced-motion: reduce) { .gl-b { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gl-b { transition: background 160ms ease; } .gl-b:active { transform: none; } }
 
 /* Pantallas muy angostas (320 px): las acciones bajan bajo el texto */
 @media (max-width: 359px) {
-  .gl-row.g-card { grid-template-columns: 48px minmax(0, 1fr) 42px; }
+  .gl-row.g-card { grid-template-columns: 48px minmax(0, 1fr) 56px; }
+  .mis-t { padding-right: 60px; }
+  #evaGarden .g-add { width: 44px; padding: 0; justify-content: center; }
+  #evaGarden .g-add span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .gl-ph.pphoto { width: 48px; height: 48px; }
   .gl-a { grid-column: 2 / -1; }
 }
