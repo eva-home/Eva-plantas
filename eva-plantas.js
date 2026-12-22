@@ -216,14 +216,28 @@
       if (r.data && r.data.signedUrl) urls[path] = r.data.signedUrl;
     }).catch(function () {});
   }
-  function showImg(box, u, alt) {
+  // fail: qué hacer si la imagen no carga (por ejemplo, mostrar la foto de referencia)
+  function showImg(box, u, alt, fail) {
     var im = new Image(); im.alt = alt || "Foto de tu planta"; im.decoding = "async";
     im.onload = function () { if (!box.isConnected) return; var o = box.querySelector("img"); if (o) o.remove(); box.appendChild(im); box.classList.add("has"); requestAnimationFrame(function () { im.classList.add("on"); }); };
+    if (fail) im.onerror = function () { if (box.isConnected) fail(); };
     im.src = u;
   }
+  // Foto propia. Si no tiene enlace (archivo borrado o enlace vencido) o no carga, se muestra la foto de referencia de la especie (data-fb).
   function pintar(box) {
-    var path = box.getAttribute("data-path"), u = path && urls[path];
-    if (u) showImg(box, u, "Foto de " + (box.getAttribute("data-alt") || "tu planta"));
+    var path = box.getAttribute("data-path"), u = path && urls[path], fb = box.getAttribute("data-fb");
+    function ref() { if (fb && window.evaFotoDe) window.evaFotoDe(fb, function (r) { if (r) showImg(box, r, "Foto de referencia de " + fb); }); }
+    if (u) showImg(box, u, "Foto de " + (box.getAttribute("data-alt") || "tu planta"), ref); else ref();
+  }
+  // Lista: cada foto se pide recién cuando su tarjeta está por aparecer en pantalla (con muchas plantas no se bajan todas de una vez)
+  var fotoIO = null;
+  function lazyFotos(scope) {
+    if (!window.IntersectionObserver) return fotos(scope);
+    if (fotoIO) fotoIO.disconnect();
+    fotoIO = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { fotoIO.unobserve(e.target); fotos(e.target); } });
+    }, { rootMargin: "600px 0px" });
+    scope.querySelectorAll(".gc-ph").forEach(function (b) { fotoIO.observe(b); });
   }
   function fotos(scope) {
     scope.querySelectorAll(".pphoto[data-path]").forEach(pintar);
@@ -395,7 +409,9 @@
       if (u.rank <= 1) n++;
       else if (u.at < Infinity && (!next || u.at < next.at)) next = { at: u.at, p: p, es: u.es };
     });
-    if (n) return '<div class="g-sum due"><b>Hoy: ' + n + ' por revisar</b><span>Están primero en la lista.</span></div>';
+    // Con una sola planta no se dice que "está primero": no hay más en la lista
+    if (n) return '<div class="g-sum due"><b>Hoy: ' + n + ' por revisar</b>' +
+      (plants.length > 1 ? '<span>' + (n === 1 ? 'Está primero en la lista.' : 'Están primero en la lista.') + '</span>' : '') + '</div>';
     return '<div class="g-sum"><b>Hoy: todo en orden</b>' +
       (next ? '<span>Próxima revisión: ' + E(nextText(next.es)) + ' (' + E(next.p.nickname || next.p.species) + ')</span>' : '') + '</div>';
   }
@@ -428,13 +444,13 @@
     var box = $("gList"); if (!box) return;
     var list = sortedIds().map(findPlant).filter(function (p) { return p && matches(p); });
     box.innerHTML = list.length ? list.map(cardHTML).join("") : '<div class="card g-empty"><p>No encontré esa planta entre las tuyas.</p></div>';
-    fotos(box);
+    lazyFotos(box);
   }
 
   function cardHTML(p, i) {
     var sp = spOf(p), c = catOfP(sp), u = urgOf(p), x = ringOf(p, u), name = p.nickname || p.species;
     return '<article class="g-card gc ' + c + '" style="--i:' + Math.min(i, 8) + '" role="button" tabindex="0" data-id="' + E(p.id) + '">' +
-      '<div class="gc-ph"><div class="pphoto" ' + (p.photo_path ? 'data-path="' + E(p.photo_path) + '" data-alt="' + E(name) + '"' : 'data-ref="' + E(p.species) + '"') + '>' + LEAF + '</div><span class="gchip ' + u.t + '">' + E(u.l) + '</span></div>' +
+      '<div class="gc-ph"><div class="pphoto" ' + (p.photo_path ? 'data-path="' + E(p.photo_path) + '" data-fb="' + E(p.species) + '" data-alt="' + E(name) + '"' : 'data-ref="' + E(p.species) + '"') + '>' + LEAF + '</div><span class="gchip ' + u.t + '">' + E(u.l) + '</span></div>' +
       '<div class="gc-body"><div class="gc-top"><div class="gc-name"><h3>' + E(name) + '</h3><p class="psci">' + E(p.nickname ? p.species : ((DATA[p.species] || {}).sci || "")) + '</p></div></div>' + barHTML(sp, x, u) +
       (u.es && u.es.checkAt ? '<p class="pmeta">Próxima revisión: <b>' + E(nextText(u.es)) + '</b></p>' : '') + (u.sin ? '<p class="pmeta">' + (lastW(p.id) ? 'Último riego: <b>' + E(ago(lastW(p.id).watered_at)) + '</b>' : 'Sin riegos registrados') + '</p>' : '') + afterLine(p) +
       '<div class="gc-acts"><button class="g-quick" type="button" data-a="qwater" data-id="' + E(p.id) + '" aria-label="Registrar riego ahora de ' + E(name) + '">' + DROP + '<span>Regar</span></button>' +
@@ -459,7 +475,7 @@
     var h = '<div class="fi c-' + c + '">' +
       '<div class="fi-mini"><button class="g-back" type="button" data-a="back" aria-label="Volver a Mis plantas">' + BACK + '</button><b>' + E(name) + '</b><span class="gchip ' + u.t + '">' + E(u.l) + '</span></div>' +
       '<div class="fi-ph"><button class="g-back glass" type="button" data-a="back" aria-label="Volver a Mis plantas">' + BACK + '</button>' + (p.photo_path
-        ? '<div class="pphoto fi-photo" role="button" tabindex="0" data-a="zoom" aria-label="Ver la foto de ' + E(name) + ' en grande" data-path="' + E(p.photo_path) + '" data-alt="' + E(name) + '">' + LEAF + '</div>'
+        ? '<div class="pphoto fi-photo" role="button" tabindex="0" data-a="zoom" aria-label="Ver la foto de ' + E(name) + ' en grande" data-path="' + E(p.photo_path) + '" data-fb="' + E(p.species) + '" data-alt="' + E(name) + '">' + LEAF + '</div>'
         : '<div class="pphoto fi-photo empty" data-ref="' + E(p.species) + '">' + LEAF + '</div><span class="ref-tag">Foto de referencia</span>') +
       '<button class="ph-btn" type="button" data-a="photo">' + CAM + '<span>' + (p.photo_path ? "Cambiar foto" : "Añadir foto") + '</span></button></div>' +
       '<div class="fi-head"><div class="fi-names"><h2 class="fi-t">' + E(name) + '</h2><p class="psci">' + E((p.nickname ? [p.species] : []).concat(d.sci || []).join(" · ")) + '</p>' +
@@ -758,16 +774,32 @@
     on(box, "photo", idPick);
   }
   // Especie que no está en el catálogo: se guarda con su nombre científico y un rango general (30–60%)
+  // Si ya tienes esa especie, sugiere un nombre para distinguirlas ("Potus 2"); es solo una sugerencia, se puede cambiar o borrar.
+  // Devuelve "" si es la primera de esa especie.
+  function suggestName(species, base) {
+    var mine = plants.filter(function (q) { return q.species === species; });
+    if (!mine.length) return "";
+    base = String(base || species).replace(/\s*\([^)]*\)\s*$/, "").trim().slice(0, 55) || String(species).slice(0, 55);
+    var used = {}; plants.forEach(function (q) { used[N(q.nickname || q.species)] = 1; });
+    for (var k = mine.length + 1; k < 1000; k++) { var s = base + " " + k; if (!used[N(s)]) return s; }
+    return "";
+  }
+  function nameField(sug) {
+    return '<label class="auth-l">Ponle un nombre (opcional)<input class="auth-i" name="nick" maxlength="60" placeholder="Ej: Monstera del living" autocomplete="off" value="' + E(sug) + '"></label>' +
+      (sug ? '<p class="auth-h nick-h">Ya tienes esta especie. Te sugerimos este nombre para distinguirlas; puedes cambiarlo o borrarlo.</p>' : '');
+  }
   function sheetBasic(o, blob, url, back) {
+    var sug = suggestName(o.sci.slice(0, 80), o.name);
     var box = openSheet((potCols ? flowHTML(1) : '') + '<h2 class="sh-t" style="margin-bottom:2px">' + E(o.name) + '</h2><p class="psci">' + E(o.sci) + "</p>" + photoTop(url) +
-      '<p class="nosens">' + WARN + "<span>Esta especie aún no está en el catálogo. Puedes agregarla con un rango general de <b>30–60%</b>, que no es específico de ella.</span></p>" +
+      '<p class="nosens">' + WARN + "<span>Esta especie aún no está en el catálogo. Puedes agregarla con un rango general de <b>30–60%</b>, que no es específico de ella.</span></p>" + (sug ? nameField(sug) : '') +
       (potCols ? '<h3 class="pot-sec">Háblanos de tu maceta</h3>' + potQ(null) + '<p class="auth-msg" role="status" aria-live="polite"></p>' : '') +
       '<button class="inst-btn" type="button" data-x="go"><span>AGREGAR Y MEDIR</span></button><button class="id-alt" type="button" data-x="back">Elegir otra planta</button>');
     on(box, "back", back);
     var pot = box.querySelector(".pot-q") ? bindPotQ(box) : null;
     on(box, "go", function () {
       if (pot && (pot.hole == null || !pot.size)) return msgIn(box, "Responde las dos preguntas de la maceta.");
-      savePlant(o.sci.slice(0, 80), o.name !== o.sci ? o.name.slice(0, 60) : null, blob, box.querySelector('[data-x="go"]'), pot);
+      var nf = box.querySelector("[name=nick]"), own = nf ? nf.value.trim().slice(0, 60) : "";
+      savePlant(o.sci.slice(0, 80), own || (o.name !== o.sci ? o.name.slice(0, 60) : null), blob, box.querySelector('[data-x="go"]'), pot);
     });
   }
   // pot: { hole, size } de las preguntas de la maceta (si las columnas existen)
@@ -799,7 +831,7 @@
       '<button class="btn2 ph-add" type="button" data-x="photo">' + CAM + '<span>Añadir foto de tu planta</span></button>' +
       '<p class="ph-hint">Opcional. Puedes agregarla o cambiarla después.</p>' +
       '<button class="id-alt" type="button" data-x="nophoto" hidden>No usar esta foto</button>' +
-      '<form novalidate>' + (conPot ? '<h3 class="pot-sec">Háblanos de tu maceta</h3>' + potQ(null) : '') + '<label class="auth-l">Ponle un nombre (opcional)<input class="auth-i" name="nick" maxlength="60" placeholder="Ej: Monstera del living" autocomplete="off"></label>' +
+      '<form novalidate>' + (conPot ? '<h3 class="pot-sec">Háblanos de tu maceta</h3>' + potQ(null) : '') + nameField(suggestName(p[0], p[0])) +
       '<p class="auth-msg" role="status" aria-live="polite"></p><button class="inst-btn" type="submit"><span>' + (sinSensor(p) ? "AGREGAR A MIS PLANTAS" : "GUARDAR Y MEDIR") + '</span></button></form>' +
       '<button class="id-alt" type="button" data-x="again">Elegir otra planta</button>');
     var shot = null, gph = box.querySelector("#gph"), pbtn = box.querySelector('[data-x="photo"]');
