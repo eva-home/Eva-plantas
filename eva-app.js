@@ -2,6 +2,9 @@
 // No toca el código de la Guía: solo la muestra u oculta.
 (function () {
   "use strict";
+  // iPhone (Safari) solo muestra el efecto al tocar (:active) si la página escucha el toque.
+  // Este oyente vacío y pasivo lo activa en toda la app; no cambia el desplazamiento ni ninguna acción.
+  document.addEventListener("touchstart", function () {}, { passive: true });
   var DATA = window.EVA_ESPECIES || {};
   var GUIA = ["header.plate", "section.start", "div.find", "div.bar", "main"];
   var guiaEls = GUIA.map(function (s) { return document.querySelector(s); }).filter(Boolean);
