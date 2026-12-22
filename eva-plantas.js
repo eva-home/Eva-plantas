@@ -448,7 +448,7 @@
     var box = $("gList"); if (!box) return;
     var list = sortedIds().map(findPlant).filter(function (p) { return p && matches(p); });
     if (!list.length) { box.innerHTML = '<div class="card g-empty"><p>No encontré esa planta entre las tuyas.</p></div>'; return; }
-    var cnt = {}, h = '<p class="gl-key" aria-hidden="true"><span>' + dropSVG({ v: 70, est: false }, "mod") + 'Gota llena: medida</span><span>' + dropSVG({ v: 70, est: true }, "mod") + 'Gota rayada: estimada</span></p>', g = -1;
+    var cnt = {}, h = '', g = -1;
     list.forEach(function (p) { var k = grp[p.id] != null ? grp[p.id] : grpOf(urgOf(p)); grp[p.id] = k; cnt[k] = (cnt[k] || 0) + 1; });
     list.forEach(function (p, i) {
       var k = grp[p.id];
@@ -459,16 +459,15 @@
     lazyFotos(box);
   }
 
-  // Gota que se llena según el %: agua sólida = medida; agua rayada y borde punteado = estimada.
+  // Gota celeste que se llena según el %. Si es medida o estimada lo dice la palabra bajo el %.
   var dropN = 0;
-  function dropSVG(x, tone) {
+  function dropSVG(x) {
     var id = "gd" + (dropN++), path = "M16 2.5C16 2.5 3.5 17 3.5 27.5a12.5 12.5 0 0 0 25 0C28.5 17 16 2.5 16 2.5Z";
     var v = x.v == null ? null : Math.max(0, Math.min(100, x.v)), y = v == null ? 41 : 40 - 37.5 * v / 100;
-    return '<svg class="gd ' + tone + (x.est ? " gd-est" : "") + (v == null ? " empty" : "") + '" viewBox="0 0 32 42" aria-hidden="true">' +
-      '<defs><clipPath id="' + id + 'c"><path d="' + path + '"/></clipPath>' +
-      (x.est ? '<pattern id="' + id + 'p" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" class="gd-st"/></pattern>' : '') + '</defs>' +
+    return '<svg class="gd' + (v == null ? " empty" : "") + '" viewBox="0 0 32 42" aria-hidden="true">' +
+      '<defs><clipPath id="' + id + 'c"><path d="' + path + '"/></clipPath></defs>' +
       '<path d="' + path + '" class="gd-bg"/>' +
-      (v == null ? '' : '<rect x="0" y="' + y.toFixed(1) + '" width="32" height="42" clip-path="url(#' + id + 'c)" class="gd-w"' + (x.est ? ' style="fill:url(#' + id + 'p)"' : '') + '/>') +
+      (v == null ? '' : '<rect x="0" y="' + y.toFixed(1) + '" width="32" height="42" clip-path="url(#' + id + 'c)" class="gd-w"/>') +
       '<path d="' + path + '" class="gd-o"/></svg>';
   }
   // Palabra de estado: Regar · Bien · Mucha agua (y las que hacen falta para no mentir: Revisar, Regada, Sin medir).
@@ -490,7 +489,7 @@
     return '<article class="gl-row g-card" style="--i:' + Math.min(i, 8) + '" role="button" tabindex="0" data-id="' + E(p.id) + '" aria-label="' + E(name) + ': ' + E(wd.w) + (x.v == null ? '' : ', ' + E(x.txt)) + '">' +
       '<div class="gl-phw"><div class="pphoto gl-ph" ' + (p.photo_path ? 'data-path="' + E(p.photo_path) + '" data-fb="' + E(p.species) + '" data-alt="' + E(name) + '"' : 'data-ref="' + E(p.species) + '"') + '>' + LEAF + '</div></div>' +
       '<div class="gl-tx"><h3>' + E(name) + '</h3><p class="gl-w ' + wd.c + '">' + E(wd.w) + '</p><p class="gl-i">' + line2 + '</p>' + next + afterLine(p) + '</div>' +
-      '<div class="gl-d">' + (u.sin ? '<svg class="gd none sin" viewBox="0 0 32 42" aria-hidden="true"><path d="M16 2.5C16 2.5 3.5 17 3.5 27.5a12.5 12.5 0 0 0 25 0C28.5 17 16 2.5 16 2.5Z" class="gd-o"/></svg><span class="gl-p none">—</span>' : dropSVG(x, x.v == null ? "none" : wd.c) + pctTxt) + '</div>' +
+      '<div class="gl-d">' + (u.sin ? '<svg class="gd empty sin" viewBox="0 0 32 42" aria-hidden="true"><path d="M16 2.5C16 2.5 3.5 17 3.5 27.5a12.5 12.5 0 0 0 25 0C28.5 17 16 2.5 16 2.5Z" class="gd-o"/></svg><span class="gl-p none">—</span>' : dropSVG(x) + pctTxt) + '</div>' +
       '<div class="gl-a"><button class="gl-b" type="button" data-a="qwater" data-id="' + E(p.id) + '" aria-label="Registrar riego ahora de ' + E(name) + '">' + DROP + '</button>' +
       (u.sin ? '' : '<button class="gl-b" type="button" data-a="qmeasure" data-id="' + E(p.id) + '" aria-label="Medir ' + E(name) + '">' + GAUGE + '</button>') + '</div></article>';
   }
